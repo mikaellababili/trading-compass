@@ -143,6 +143,8 @@
   .action input { margin-top: 3px; width: 17px; height: 17px; flex: none; cursor: pointer; }
   .action .a-main { flex: 1; min-width: 0; }
   .action .a-side { display: flex; gap: 6px; align-items: center; flex: none; }
+  .action .tri { font-size: 12px; padding: 3px 8px; }
+  .tri-hint { color: var(--act); }
   .action.done .a-text { text-decoration: line-through; color: var(--muted); }
 
   dialog { border: 0; border-radius: 14px; padding: 0; width: min(560px, calc(100vw - 32px)); background: var(--panel); color: var(--text); box-shadow: 0 10px 40px rgba(0, 0, 0, .25); }
@@ -913,11 +915,27 @@ function renderEvents() {
 
 // ---------- Actions ----------
 function actionSections() { return [...new Set(['This week', 'Next week', 'Ongoing / parked', ...state.actions.map(a => a.section)])]; }
+// Overdue triage: snooze a week or drop, in one click (ticking the box marks it done)
+function isOverdue(a) { return !a.done && a.due && daysUntil(a.due) < 0; }
+function triageButtons(a) {
+  if (!isOverdue(a)) return '';
+  return '<button type="button" class="ghost tri" data-tri="snooze" title="Move the due date to a week from today">+1 week</button>' +
+    '<button type="button" class="ghost tri" data-tri="drop" title="No longer relevant: mark as dropped">Drop</button>';
+}
+function triage(e) {
+  const btn = e.target.closest('.tri');
+  if (!btn) return false;
+  const a = state.actions.find(x => x.id === btn.closest('.action').dataset.id);
+  if (btn.dataset.tri === 'snooze') a.due = offset(7);
+  else { a.done = true; a.status = 'Dropped'; }
+  save(); render();
+  return true;
+}
 function actionRow(a) {
   return `<div class="action ${a.done ? 'done' : ''}" data-id="${a.id}">
     <input type="checkbox" class="done-box" aria-label="Done"${a.done ? ' checked' : ''}>
     <div class="a-main"><div class="a-text">${esc(a.action)}</div><div class="sub">${esc([a.who, a.why].filter(Boolean).join(' · '))}</div></div>
-    <div class="a-side">${a.status === 'Waiting' && !a.done ? '<span class="chip">Waiting</span>' : ''}${a.done ? '' : dueBadge(a.due)}${a.priority ? `<span class="letter">${esc(a.priority)}</span>` : ''}</div>
+    <div class="a-side">${triageButtons(a)}${a.status === 'Waiting' && !a.done ? '<span class="chip">Waiting</span>' : ''}${a.done ? '' : dueBadge(a.due)}${a.priority ? `<span class="letter">${esc(a.priority)}</span>` : ''}</div>
   </div>`;
 }
 function renderActions() {
@@ -978,6 +996,7 @@ function renderWeek() {
   document.getElementById('weekList').innerHTML =
     `<h2 style="margin:4px 0 2px">Week of ${monday.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</h2>
      <p class="week-intro">Tick actions as you go. Click anything to open it.</p>` +
+    (actions.some(isOverdue) ? `<p class="week-intro tri-hint">${plural(actions.filter(isOverdue).length, 'action')} overdue: tick it if done, push it a week, or drop it.</p>` : '') +
     weekSection('Actions due or overdue', actions.map(actionRow), 'Nothing due this week.') +
     weekSection('Mentors to check in with', mentors().filter(x => x.c.due).map(x => weekRow('people', x.p.id, x.p.name, x.p.firm, { kind: 'act', text: x.c.text })), 'All mentors are warm.') +
     weekSection('People to contact', people, 'Nobody needs a message right now.') +
@@ -1242,6 +1261,7 @@ document.getElementById('weekList').addEventListener('change', e => {
   save(); render();
 });
 document.getElementById('weekList').addEventListener('click', e => {
+  if (triage(e)) return;
   const row = e.target.closest('.action');
   if (!row || e.target.matches('input')) return;
   const kind = row.dataset.kind || 'actions';
@@ -1261,6 +1281,7 @@ document.getElementById('networkList').addEventListener('click', e => {
   if (row.dataset.kind === 'people') openPerson(row.dataset.id);
   else openGeneric(row.dataset.kind, row.dataset.id);
 });
+document.getElementById('actionList').addEventListener('click', triage);
 document.getElementById('actionList').addEventListener('change', e => {
   if (!e.target.matches('.done-box')) return;
   const a = state.actions.find(x => x.id === e.target.closest('.action').dataset.id);
