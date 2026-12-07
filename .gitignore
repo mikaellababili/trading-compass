@@ -1,0 +1,9 @@
+# Personal data: real contacts. Backed up to Google Drive, never pushed.
+my-data.json
+updates.json
+inbox-synced.json
+tools/coffee-chats.json
+tools/people-extra.json
+backup-data/
+*.log
+.DS_Store

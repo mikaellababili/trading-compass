@@ -1,0 +1,1296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compass: Aegean</title>
+<base href="/">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+  :root {
+    --bg: #f5f6f8; --panel: #ffffff; --col: #eceff3; --text: #14202e; --muted: #5b6878; --line: #dbe0e7;
+    --accent: #1f5eff; --accent-soft: #e6edff;
+    --act: #a15c00; --act-soft: #fff1da;
+    --wait: #4d5a6a; --wait-soft: #eef1f5;
+    --done: #127a4a; --done-soft: #e2f4ea;
+    --bad: #b42318; --bad-soft: #fde8e6;
+    --shadow: 0 1px 2px rgba(20, 32, 46, .06), 0 2px 8px rgba(20, 32, 46, .05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d131a; --panel: #16202b; --col: #111a23; --text: #e6edf5; --muted: #93a1b2; --line: #26323f;
+      --accent: #7097ff; --accent-soft: #1b2a4a;
+      --act: #f0a840; --act-soft: #3a2a10;
+      --wait: #a3b0c0; --wait-soft: #1d2834;
+      --done: #4cc38a; --done-soft: #123326;
+      --bad: #ff7a6e; --bad-soft: #3d1714;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3);
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 12px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand svg { width: 38px; height: 38px; color: var(--accent); flex: none; }
+  .brand h1 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+  .brand p { margin: 0; color: var(--muted); font-size: 13px; }
+  .tabs { display: flex; flex-wrap: wrap; background: var(--col); border-radius: 10px; padding: 3px; }
+  .tabs button { border: 0; background: none; padding: 7px 14px; border-radius: 8px; cursor: pointer; color: var(--muted); font-weight: 600; }
+  .tabs button.active { background: var(--panel); color: var(--text); box-shadow: var(--shadow); }
+
+  .banner { margin: 0 20px 10px; padding: 9px 12px; border-radius: 10px; background: var(--accent-soft); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+  .banner button { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; text-decoration: underline; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 10px; padding: 0 20px 14px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .stat b { display: block; font-size: 22px; line-height: 1.2; }
+  .stat span { color: var(--muted); font-size: 12px; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 0 20px 12px; }
+  .toolbar input[type=search] { flex: 1 1 200px; min-width: 0; }
+  .toolbar label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+  input, select, textarea { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+  textarea { resize: vertical; min-height: 64px; }
+  .primary { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+  .ghost { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  .danger { background: none; border: 1px solid var(--bad); color: var(--bad); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+
+  .board { display: flex; gap: 12px; overflow-x: auto; padding: 0 20px 24px; align-items: flex-start; }
+  .col { flex: 0 0 288px; background: var(--col); border-radius: 12px; padding: 10px; }
+  .col > header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; padding: 2px 4px 8px; }
+  .count { background: var(--panel); color: var(--muted); border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 600; }
+  .empty { color: var(--muted); font-size: 13px; padding: 4px; }
+  .board-empty { color: var(--muted); padding: 20px; }
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; padding: 0 20px 24px; align-items: start; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; box-shadow: var(--shadow); cursor: pointer; }
+  .cards-grid .card { margin-bottom: 0; }
+  .card:hover { border-color: var(--accent); }
+  .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .card strong { font-size: 15px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+  .chip { background: var(--col); border-radius: 999px; padding: 1px 8px; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .chip.hl { background: var(--accent-soft); color: var(--accent); }
+  .chip.radar { background: var(--done-soft); color: var(--done); font-weight: 600; }
+  .badge { border-radius: 6px; padding: 1px 7px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .badge.soon { background: var(--act-soft); color: var(--act); }
+  .badge.past { background: var(--wait-soft); color: var(--wait); }
+  .prio-wrap { display: flex; gap: 4px; align-items: flex-start; flex: none; }
+  .letter { background: var(--accent); color: #fff; border-radius: 8px; width: 26px; height: 26px; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; }
+  .prio { text-align: center; border-radius: 8px; padding: 2px 7px; font-weight: 700; font-size: 13px; line-height: 1.2; flex: none; }
+  .prio small { display: block; font-size: 10px; font-weight: 600; }
+  .prio.high { background: var(--done-soft); color: var(--done); }
+  .prio.medium { background: var(--act-soft); color: var(--act); }
+  .prio.low { background: var(--wait-soft); color: var(--wait); }
+  .contacts { font-size: 12.5px; margin: 6px 0; }
+  .contacts.none { color: var(--act); }
+  details.contacts { margin: 6px 0; }
+  details.contacts summary { font-size: 12.5px; }
+  .contact-list { list-style: none; padding: 0 !important; margin: 6px 0 0 !important; }
+  .contact-list li { margin: 0 0 4px !important; }
+  .person-link { display: block; width: 100%; text-align: left; background: var(--col); border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; cursor: pointer; color: var(--text); font: inherit; font-size: 12.5px; }
+  .person-link:hover { border-color: var(--accent); }
+  .person-link .sub { font-size: 12px; }
+  .person-link .step-hint { margin-top: 2px; }
+  .person-link .step-hint.act { color: var(--act); }
+  /* Status colours: offer green, rejected red, withdrawn grey */
+  .col.st-offer > header { color: var(--done); }
+  .col.st-rejected > header { color: var(--bad); }
+  .col.st-withdrawn > header { color: var(--muted); }
+  .card.st-offer { border-left: 4px solid var(--done); }
+  .card.st-rejected { border-left: 4px solid var(--bad); }
+  .card.st-rejected .status-select { color: var(--bad); }
+  .card.st-offer .status-select { color: var(--done); }
+  .card.st-withdrawn { opacity: .7; }
+  .next-line { font-size: 12.5px; margin-top: 6px; }
+  .link-line { font-size: 12.5px; margin-top: 4px; color: var(--muted); }
+  .clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; margin-top: 4px; }
+  .card select { width: 100%; padding: 5px 8px; font-size: 13px; margin-top: 4px; }
+  .next { margin-top: 8px; border-radius: 8px; padding: 7px 9px; font-size: 13px; }
+  .next b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  .next.act { background: var(--act-soft); color: var(--act); }
+  .next.wait { background: var(--wait-soft); color: var(--wait); }
+  .next.done { background: var(--done-soft); color: var(--done); }
+  .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 8px; }
+  .card-foot button { font-size: 12px; padding: 4px 8px; flex: none; }
+
+  .label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: 10px; }
+  .card ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+  .card li { margin-bottom: 3px; }
+  .card p { margin: 6px 0 0; font-size: 13px; }
+  details { margin-top: 8px; font-size: 13px; }
+  details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .feeling { margin-top: 10px; border-radius: 8px; padding: 7px 9px; font-size: 13px; background: var(--done-soft); color: var(--done); }
+  .feeling b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  .feeling.empty { background: var(--col); color: var(--muted); font-style: italic; }
+
+  .panel { margin: 0 20px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .panel > summary { font-size: 14px; }
+  .panel .cards-grid { padding: 10px 0 4px; }
+  .panel .card { cursor: default; }
+
+  .actions-list { padding: 0 20px 24px; }
+  .actions-list h3 { font-size: 14px; margin: 14px 0 8px; }
+  .week-intro { color: var(--muted); margin: 0 0 4px; font-size: 13px; }
+  .actions-list h3 .count { margin-left: 6px; background: var(--col); }
+  .action .a-step { font-size: 12.5px; margin-top: 2px; }
+  .action .a-step.act { color: var(--act); }
+  .action { display: flex; gap: 10px; align-items: flex-start; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; margin-bottom: 6px; cursor: pointer; }
+  .action:hover { border-color: var(--accent); }
+  .action input { margin-top: 3px; width: 17px; height: 17px; flex: none; cursor: pointer; }
+  .action .a-main { flex: 1; min-width: 0; }
+  .action .a-side { display: flex; gap: 6px; align-items: center; flex: none; }
+  .action.done .a-text { text-decoration: line-through; color: var(--muted); }
+
+  dialog { border: 0; border-radius: 14px; padding: 0; width: min(560px, calc(100vw - 32px)); background: var(--panel); color: var(--text); box-shadow: 0 10px 40px rgba(0, 0, 0, .25); }
+  dialog::backdrop { background: rgba(10, 16, 24, .45); }
+  dialog form { padding: 20px; }
+  dialog h2 { margin: 0 0 14px; font-size: 18px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  .grid .full { grid-column: 1 / -1; }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+  .field input, .field select, .field textarea { color: var(--text); }
+  .field.check span { display: flex; gap: 6px; align-items: center; color: var(--text); font-size: 13.5px; padding-top: 20px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--text); font-size: 13.5px; }
+  .tags label { display: flex; gap: 5px; align-items: center; }
+  .actions-bar { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; }
+  .actions-bar div { display: flex; gap: 8px; }
+  .backup-box { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .backup-box button { padding: 6px 12px; font-size: 13px; }
+  #demoBtn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  /* Demo mode: private free text is blurred so nobody can read it on a projector */
+  body.demo .private, body.demo .feeling { filter: blur(5px); user-select: none; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 10; }
+  #backupStatus.stale { color: var(--act); font-weight: 600; }
+  footer { color: var(--muted); font-size: 12px; padding: 0 20px 24px; }
+  footer .ghost { margin-left: 8px; font-size: 12px; padding: 4px 10px; }
+  @media (max-width: 520px) {
+    .grid { grid-template-columns: 1fr; }
+    .top, .toolbar, .stats, .board, .cards-grid, .actions-list, footer { padding-left: 16px; padding-right: 16px; }
+    .banner, .panel { margin-left: 16px; margin-right: 16px; }
+    .cards-grid { grid-template-columns: 1fr; }
+  }
+
+  :root {
+    --bg: #fbf8f2; --panel: #ffffff; --col: #eef3f8; --text: #0e2a47; --muted: #5d7186; --line: #dde6ef;
+    --accent: #0d5eaf; --accent-soft: #e3eefa; --act: #c2410c; --act-soft: #fdeee4;
+    --wait: #567089; --wait-soft: #eef3f8; --done: #1f7a5c; --done-soft: #e2f3ec; --bad: #b42318; --bad-soft: #fde8e6;
+    --shadow: 0 2px 10px rgba(13, 94, 175, .06);
+  }
+  body { font-family: "DM Sans", -apple-system, sans-serif; }
+  .brand h1, .actions-list h2 { font-family: "DM Serif Display", Georgia, serif; font-weight: 400; font-size: 26px; color: var(--accent); }
+  .top { border-bottom: 3px solid var(--accent); margin-bottom: 14px; }
+  .tabs { background: var(--accent-soft); border-radius: 999px; }
+  .tabs button { border-radius: 999px; }
+  .tabs button.active { background: var(--accent); color: #fff; }
+  .stat { border-radius: 16px; border-color: var(--line); }
+  .stat b { color: var(--accent); font-family: "DM Serif Display", Georgia, serif; font-weight: 400; font-size: 28px; }
+  .card, .action { border-radius: 14px; }
+  .col { border-radius: 18px; }
+  .col > header { color: var(--accent); }
+  .primary { border-radius: 999px; }
+  .backup-box button { background: var(--panel); color: var(--accent); border: 1px solid var(--line); border-radius: 999px; font-weight: 500; }
+
+  .design-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 20px; background: #111; color: #eee; font: 12px/1.4 -apple-system, sans-serif; }
+  .design-bar a { color: #ccc; text-decoration: none; padding: 3px 10px; border-radius: 999px; border: 1px solid #444; }
+  .design-bar a.here { background: #fff; color: #111; border-color: #fff; }
+  .design-bar span { margin-right: 6px; }
+  .design-bar em { flex-basis: 100%; color: #aaa; font-style: normal; }
+</style>
+</head>
+<body>
+<nav class="design-bar"><span>Design directions:</span><a href="index.html">Current</a><a href="designs/design-1.html" class="">1. Trading terminal</a><a href="designs/design-2.html" class="">2. Private bank</a><a href="designs/design-3.html" class="">3. Fintech app</a><a href="designs/design-4.html" class="here">4. Aegean</a><em>Personal and calm: Greek island blue and white with warm sand, a nod to your roots and to yoga.</em></nav>
+
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor" stroke-linejoin="round"/></svg>
+    <div>
+      <h1>Trading Compass</h1>
+      <p>Your recruiting roadmap for the trading world</p>
+    </div>
+  </div>
+  <nav class="tabs">
+    <button data-tab="week" class="active">This week</button>
+    <button data-tab="apps">Applications</button>
+    <button data-tab="people">People</button>
+    <button data-tab="chats">Chats</button>
+    <button data-tab="firms">Firms</button>
+    <button data-tab="events">Events</button>
+    <button data-tab="actions">Actions</button>
+  </nav>
+  <div class="backup-box">
+    <button id="demoBtn" title="Hide names and private notes, for showing the app to others">Demo mode</button>
+    <button id="backupBtn" title="Save a copy of everything in your ai-workshop folder">Back up</button>
+    <span id="backupStatus"></span>
+  </div>
+</header>
+
+<div class="banner demo-banner" id="demoBanner" hidden>
+  <span>Demo mode: names are replaced and private notes are hidden. Editing is paused.</span>
+  <button id="demoOff">Turn off</button>
+</div>
+<div class="banner" id="sampleBanner" hidden>
+  <span>You're looking at sample data so you can see how it works. People marked (sample) are made up.</span>
+  <button id="clearSample">Clear sample data</button>
+</div>
+
+<section class="stats" id="stats"></section>
+
+<main>
+  <section id="tab-week">
+    <div class="actions-list" id="weekList"></div>
+  </section>
+
+  <section id="tab-apps" hidden>
+    <div class="toolbar">
+      <input type="search" id="appSearch" placeholder="Search firm, role or city">
+      <label>Group by
+        <select id="appGroup">
+          <option value="status">Status</option>
+          <option value="type">Firm category</option>
+        </select>
+      </label>
+      <label>Role
+        <select id="appRoleFilter"><option value="">All</option></select>
+      </label>
+      <label>Size
+        <select id="appSize"><option value="">All</option></select>
+      </label>
+      <button class="primary" id="addApp">+ Add application</button>
+    </div>
+    <div class="board" id="appBoard"></div>
+  </section>
+
+  <section id="tab-people" hidden>
+    <div class="toolbar">
+      <input type="search" id="personSearch" placeholder="Search name, firm, role, city or notes">
+      <label>Group by
+        <select id="personGroup">
+          <option value="firm">Firm</option>
+          <option value="category">Firm category</option>
+          <option value="role">Role</option>
+          <option value="profile">Profile</option>
+          <option value="stage">Where things stand</option>
+          <option value="track">Track</option>
+        </select>
+      </label>
+      <label>Size
+        <select id="personSize"><option value="">All</option></select>
+      </label>
+      <button class="primary" id="addPerson">+ Add person</button>
+    </div>
+    <div class="board" id="peopleBoard"></div>
+  </section>
+
+  <section id="tab-chats" hidden>
+    <div class="toolbar">
+      <input type="search" id="chatSearch" placeholder="Search person, firm or anything said">
+      <button class="primary" data-add="chats">+ Add coffee chat</button>
+    </div>
+    <div class="cards-grid" id="chatList"></div>
+  </section>
+
+  <section id="tab-firms" hidden>
+    <details class="panel" id="deadlinePanel">
+      <summary>Recruiting timing and live postings</summary>
+      <div class="cards-grid" id="deadlineList"></div>
+    </details>
+    <div class="toolbar">
+      <input type="search" id="firmSearch" placeholder="Search firm, city or notes">
+      <label>Group by
+        <select id="firmGroup">
+          <option value="category">Category</option>
+          <option value="status">Status</option>
+          <option value="size">Size</option>
+        </select>
+      </label>
+      <label>Size
+        <select id="firmSize"><option value="">All</option></select>
+      </label>
+      <button class="primary" data-add="firms">+ Add firm</button>
+    </div>
+    <div class="board" id="firmBoard"></div>
+  </section>
+
+  <section id="tab-events" hidden>
+    <div class="toolbar">
+      <input type="search" id="eventSearch" placeholder="Search events">
+      <button class="primary" data-add="events">+ Add event</button>
+    </div>
+    <div class="cards-grid" id="eventList"></div>
+  </section>
+
+  <section id="tab-actions" hidden>
+    <div class="toolbar">
+      <input type="search" id="actionSearch" placeholder="Search actions">
+      <label><input type="checkbox" id="hideDone" checked> Hide done</label>
+      <button class="primary" data-add="actions">+ Add action</button>
+    </div>
+    <div class="actions-list" id="actionList"></div>
+  </section>
+</main>
+
+<footer>
+  Your changes are saved in this browser. Click "Back up" to keep a copy in ai-workshop/backups. People are sorted by your A/B/C priority, then by score.
+  Score = how close they are to you (up to 50) + how much they can help you get hired (up to 50).
+  <button class="ghost" id="restoreBackup">Restore last backup</button>
+  <button class="ghost" id="reloadSheet">Reload from my spreadsheet</button>
+</footer>
+
+<datalist id="firmList"></datalist>
+
+<dialog id="appDialog">
+  <form id="appForm">
+    <h2 id="appTitle">Add application</h2>
+    <div class="grid">
+      <label class="field">Firm<input name="firm" required></label>
+      <label class="field">Firm category<select name="type" data-options="CATEGORIES"></select></label>
+      <label class="field full">Role<input name="role" required placeholder="e.g. Trading Intern"></label>
+      <label class="field">Role type<select name="roleType" data-options="ROLE_TYPES"></select></label>
+      <label class="field">Status<select name="status" data-options="STATUSES"></select></label>
+      <label class="field">Location<input name="location"></label>
+      <label class="field">Deadline<input name="deadline" type="date"></label>
+      <label class="field full">Link<input name="link" type="url" placeholder="https://"></label>
+      <label class="field full">Next action<input name="nextAction" placeholder="e.g. Watch for superday invite"></label>
+      <label class="field full">Notes<textarea name="notes"></textarea></label>
+    </div>
+    <div class="actions-bar">
+      <button type="button" class="danger" id="deleteApp">Delete</button>
+      <div><button type="button" class="ghost" data-close>Cancel</button><button class="primary">Save</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="personDialog">
+  <form id="personForm">
+    <h2 id="personTitle">Add person</h2>
+    <div class="grid">
+      <label class="field">Name<input name="name" required></label>
+      <label class="field">Firm<input name="firm" list="firmList" required></label>
+      <label class="field">Role<input name="role" placeholder="e.g. Rates trader"></label>
+      <label class="field">Seniority<select name="seniority" data-options="SENIORITY_NAMES"></select></label>
+      <div class="field full">What you have in common
+        <div class="tags" id="tagBoxes"></div>
+      </div>
+      <label class="field">City<input name="city"></label>
+      <label class="field">Track<input name="track" placeholder="e.g. Prop, Commodities, Sell-side"></label>
+      <label class="field">Where things stand<select name="stage" data-options="STAGES"></select></label>
+      <label class="field">Last contact<input name="lastContact" type="date"></label>
+      <label class="field">Your priority<select name="myPriority" data-options="MY_PRIORITIES"></select></label>
+      <label class="field">Follow up by<input name="followUp" type="date"></label>
+      <label class="field full">Your next step<input name="myNextStep" placeholder="Leave empty to get a suggestion"></label>
+      <label class="field full">How I know them<input name="connection" placeholder="e.g. Alex's contact, INSEAD MIM25, Prop Trading Expo"></label>
+      <label class="field full">How you found them<input name="source" placeholder="e.g. INSEAD alumni directory, LinkedIn"></label>
+      <label class="field full">What they said / key insight<textarea name="insight"></textarea></label>
+      <label class="field full">Your verdict<textarea name="verdict"></textarea></label>
+      <label class="field full">Notes<textarea name="notes"></textarea></label>
+    </div>
+    <div class="actions-bar">
+      <button type="button" class="danger" id="deletePerson">Delete</button>
+      <div><button type="button" class="ghost" data-close>Cancel</button><button class="primary">Save</button></div>
+    </div>
+  </form>
+</dialog>
+
+<!-- One form for chats, firms, events and actions, built from SPECS below -->
+<dialog id="genDialog">
+  <form id="genForm">
+    <h2 id="genTitle">Edit</h2>
+    <div class="grid" id="genFields"></div>
+    <div class="actions-bar">
+      <button type="button" class="danger" id="genDelete">Delete</button>
+      <div><button type="button" class="ghost" data-close>Cancel</button><button class="primary">Save</button></div>
+    </div>
+  </form>
+</dialog>
+
+<script>
+// ---------- Lists ----------
+// One list of firm categories, used for applications, firms and people
+const CATEGORIES = ['Bulge bracket', 'Other banks', 'Prop trading and market makers', 'Funded prop', 'Hedge funds', 'Asset managers',
+  'Commodity trading houses', 'Crypto / Web3', 'Prediction markets', 'Fintech and investing platforms', 'Other'];
+// Older category names, moved to the new ones when the page loads
+const OLD_CATEGORIES = {
+  'Bank (other)': 'Other banks', 'Prop trading': 'Prop trading and market makers', 'Market maker': 'Prop trading and market makers',
+  'Hedge fund': 'Hedge funds', 'Commodity house': 'Commodity trading houses', 'Fintech': 'Fintech and investing platforms',
+  'Broker': 'Fintech and investing platforms', 'Prop (retail)': 'Funded prop'
+};
+const SIZES = ['Global', 'Mid-size', 'Boutique'];
+const NOT_SORTED = 'Not sorted yet';
+const STATUSES = ['To apply', 'Applied', 'HireVue / online test', 'Final round', 'Offer', 'Rejected', 'Withdrawn'];
+// Older status names, moved to the new steps when the page loads
+const OLD_STATUSES = { 'Online test': 'HireVue / online test', 'Interview': 'Final round', 'Inactive': 'Rejected' };
+const ROLE_TYPES = ['Summer', 'Off-cycle', 'Full-time', 'Not sure'];
+const STAGES = ['To contact', 'Met in person', 'Messaged', 'Replied', 'Intro offered', 'Chat booked', 'Chat done', 'Thanked', 'Referral asked', 'Referred', 'Gone quiet'];
+// How much each level can help with recruiting (out of 50)
+const SENIORITY = [
+  ['Hiring manager', 50], ['Desk head / MD', 50], ['Recruiter', 45], ['Senior', 35],
+  ['Front office', 30], ['Connector', 25], ['Junior / analyst', 20], ['Recent intern', 20], ['Other', 10]
+];
+const SENIORITY_NAMES = SENIORITY.map(s => s[0]);
+const TAGS = ['INSEAD MIM', 'INSEAD MBA', 'INSEAD (other)', 'Greek', 'Swiss', 'EDHEC', 'Family / warm intro', 'Other shared ground'];
+const MY_PRIORITIES = ['', 'A', 'B', 'C'];
+const OPEN_STATUSES = ['To apply', 'Applied', 'HireVue / online test'];
+const IN_PROGRESS = ['Applied', 'HireVue / online test', 'Final round'];
+const EVENT_STATUSES = ['Going', 'To check', 'Optional', 'Attended', 'Skipped'];
+const LISTS = { CATEGORIES, STATUSES, ROLE_TYPES, STAGES, SENIORITY_NAMES, MY_PRIORITIES };
+const KINDS = ['apps', 'people', 'chats', 'firms', 'deadlines', 'events', 'actions'];
+
+// ---------- Dates ----------
+function today() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+function parseDate(s) { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+function isoDate(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function offset(days) { const d = today(); d.setDate(d.getDate() + days); return isoDate(d); }
+function daysBetween(a, b) { return Math.round((b - a) / 86400000); }
+function daysUntil(s) { return daysBetween(today(), parseDate(s)); }
+function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); }
+function niceDate(s) { return parseDate(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
+function longDate(s) { return parseDate(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+
+// ---------- Storage ----------
+const KEY = 'tradingCompass.v1';
+let state = emptyState();
+
+function emptyState() { return Object.fromEntries(KINDS.map(k => [k, []])); }
+function loadSaved() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved && Array.isArray(saved.apps)) return saved;
+  } catch (e) { /* storage unavailable */ }
+  return null;
+}
+// Data made by tools/import_tracker.py from your spreadsheet and coffee chat notes
+async function loadSpreadsheet() {
+  try {
+    const res = await fetch('my-data.json', { cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = await res.json();
+    KINDS.forEach(k => { data[k] = (data[k] || []).map(x => ({ ...x, id: uid() })); });
+    return data;
+  } catch (e) { return null; }
+}
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    localStorage.setItem(KEY + '.changed', new Date().toISOString());
+  } catch (e) { /* ignore */ }
+  showBackupStatus();
+}
+
+// ---------- Demo mode ----------
+// For show and tell: every known name becomes "Contact 1", "Contact 2"..., private notes are blurred
+let demo = false;
+let maskRe = null, maskMap = {};
+const CONNECTORS = { Alexian: 'a friend', Alex: 'a friend', Laeticia: 'a friend', Marco: 'a friend', Mum: 'family', mum: 'family' };
+// Words that are also places or firms stay as they are (Milan the city, Louis Dreyfus the firm)
+const NOT_NAMES = ['contact', 'london', 'paris', 'milan', 'zurich', 'geneva', 'nomura', 'headhunter', 'insead', 'the'];
+function buildMask() {
+  maskMap = {};
+  const firmWords = new Set([...state.firms.map(f => f.name), ...state.apps.map(a => a.firm)].join(' ').toLowerCase().split(/[^\p{L}]+/u));
+  const skip = w => NOT_NAMES.includes(w.toLowerCase()) || firmWords.has(w.toLowerCase());
+  state.people.forEach((p, i) => {
+    const alias = 'Contact ' + (i + 1);
+    const name = (p.name || '').trim();
+    if (!name || /\b(contact|headhunter)\b/i.test(name)) return;
+    maskMap[name] = alias;
+    const parts = name.split(/\s+/);
+    const first = parts[0], last = parts[parts.length - 1];
+    if (first.length >= 3 && !skip(first) && !maskMap[first]) maskMap[first] = alias;
+    if (parts.length > 1 && last.length >= 4 && !skip(last) && !maskMap[last]) maskMap[last] = alias;
+  });
+  state.chats.forEach(c => { if (c.person && !maskMap[c.person]) maskMap[c.person] = 'Contact'; });
+  Object.assign(maskMap, CONNECTORS);
+  const keys = Object.keys(maskMap).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  maskRe = keys.length ? new RegExp('(^|[^\\p{L}])(' + keys.join('|') + ')(?![\\p{L}])', 'gu') : null;
+}
+function mask(s) {
+  if (!demo || !maskRe) return s;
+  return s.replace(maskRe, (m, pre, name) => pre + maskMap[name]);
+}
+function demoBlocks() {
+  if (!demo) return false;
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = 'Turn off demo mode to open or edit.';
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 1800);
+  return true;
+}
+function setDemo(on) {
+  demo = on;
+  try { localStorage.setItem(KEY + '.demo', on ? '1' : ''); } catch (e) { /* ignore */ }
+  document.body.classList.toggle('demo', on);
+  document.getElementById('demoBtn').classList.toggle('on', on);
+  document.getElementById('demoBanner').hidden = !on;
+  if (on) buildMask();
+  render();
+}
+
+// ---------- Backups ----------
+// Like an end-of-day position report: a copy of everything, saved in ai-workshop/backups/trading-compass/
+function readKey(k) { try { return localStorage.getItem(KEY + k); } catch (e) { return null; } }
+function showBackupStatus() {
+  const el = document.getElementById('backupStatus');
+  if (!el) return;
+  const last = readKey('.backup'), changed = readKey('.changed');
+  const stale = !last || (changed && changed > last);
+  const when = last ? new Date(last) : null;
+  const nice = when && (isoDate(when) === isoDate(today())
+    ? 'today ' + when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    : when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
+  el.textContent = !last ? 'Not backed up yet' : (stale ? 'Changes since backup ' : 'Backed up ') + nice;
+  el.className = stale ? 'stale' : '';
+}
+async function backup() {
+  const btn = document.getElementById('backupBtn');
+  btn.disabled = true;
+  try {
+    const res = await fetch('backup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Backup failed');
+    try { localStorage.setItem(KEY + '.backup', new Date().toISOString()); } catch (e) { /* ignore */ }
+  } catch (e) {
+    // The backup server is not running: save the file to Downloads instead
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' }));
+    a.download = 'trading-compass-backup-' + isoDate(today()) + '.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    try { localStorage.setItem(KEY + '.backup', new Date().toISOString()); } catch (err) { /* ignore */ }
+    alert('Could not reach the backup folder, so the backup was saved to your Downloads instead. Ask Claude to restart the server.');
+  }
+  btn.disabled = false;
+  showBackupStatus();
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function sampleData() {
+  const a = (firm, type, role, roleType, location, deadline, status) =>
+    ({ id: uid(), firm, type, role, roleType, location, deadline, status, link: '', notes: '' });
+  const p = (name, firm, role, seniority, tags, stage, lastContact, source) =>
+    ({ id: uid(), name, firm, role, seniority, tags, stage, lastContact, source, notes: '' });
+  return {
+    ...emptyState(),
+    sample: true,
+    apps: [
+      a('Optiver', 'Prop trading and market makers', 'Trading Intern', 'Summer', 'Amsterdam', offset(12), 'Applied'),
+      a('Jane Street', 'Prop trading and market makers', 'Trading Intern', 'Summer', 'London', offset(5), 'To apply'),
+      a('Goldman Sachs', 'Bulge bracket', 'Global Markets Summer Analyst', 'Summer', 'Paris', offset(-10), 'Final round')
+    ],
+    people: [
+      p('Eleni K. (sample)', 'Optiver', 'Head of options desk', 'Desk head / MD', ['INSEAD MIM', 'Greek'], 'Messaged', offset(-9), 'INSEAD alumni directory'),
+      p('Sofia D. (sample)', 'Goldman Sachs', 'FX analyst', 'Junior / analyst', ['INSEAD MIM', 'Greek'], 'Chat done', offset(0), 'INSEAD Greek club'),
+      p('Marc B. (sample)', 'Jane Street', 'Campus recruiter', 'Recruiter', ['EDHEC'], 'Thanked', offset(-14), 'Careers fair')
+    ]
+  };
+}
+
+// ---------- Matching people, firms and chats ----------
+function firmKey(name) { return (name || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9 ]/g, '').trim(); }
+// First words too common to identify a firm on their own (Trade Republic is not Trade Tech Solutions)
+const GENERIC_WORDS = ['trade', 'the', 'bank', 'city', 'open', 'global', 'capital', 'first'];
+function sameFirm(a, b) {
+  const x = firmKey(a), y = firmKey(b);
+  if (!x || !y) return false;
+  if (x === y) return true;
+  const fx = x.split(' ')[0], fy = y.split(' ')[0];
+  return fx === fy && fx.length >= 3 && !GENERIC_WORDS.includes(fx);
+}
+function firmOf(name) { return state.firms.find(f => sameFirm(f.name, name)); }
+function sizeOf(name) { const f = firmOf(name); return (f && f.size) || ''; }
+function categoryOfPerson(p) { const f = firmOf(p.firm); return (f && f.category) || NOT_SORTED; }
+function sizeOk(name, wanted) { return !wanted || sizeOf(name) === wanted; }
+function peopleAt(firm) { return state.people.filter(p => sameFirm(p.firm, firm)); }
+function appsAt(firm) { return state.apps.filter(a => sameFirm(a.firm, firm)); }
+function hasOpenApp(firm) { return appsAt(firm).some(a => OPEN_STATUSES.includes(a.status)); }
+function chatsFor(p) { return state.chats.filter(c => (c.person || '').trim().toLowerCase() === (p.name || '').trim().toLowerCase()); }
+
+// ---------- Scoring and suggestions ----------
+function closeness(p) {
+  const t = p.tags || [];
+  let s = 0;
+  if (t.includes('INSEAD MIM')) s += 30; else if (t.includes('INSEAD MBA') || t.includes('INSEAD (other)')) s += 18;
+  if (t.includes('Greek') || t.includes('Swiss')) s += 20;
+  if (t.includes('Family / warm intro')) s += 10;
+  if (t.includes('EDHEC')) s += 8;
+  if (t.includes('Other shared ground')) s += 4;
+  return Math.min(50, s);
+}
+const LETTER_RANK = { A: 0, B: 1, C: 2 };
+function letterRank(x) { return LETTER_RANK[x.myPriority ?? x.priority] ?? 3; }
+function helpScore(p) { const s = SENIORITY.find(x => x[0] === p.seniority); return s ? s[1] : 10; }
+function priority(p) { return closeness(p) + helpScore(p); }
+function priorityLabel(n) { return n >= 70 ? 'High' : n >= 45 ? 'Medium' : 'Low'; }
+
+// Your own next step (from the spreadsheet or the form) wins over the suggestion
+function nextStep(p) {
+  if (p.myNextStep) {
+    const own = { mine: true, text: p.myNextStep };
+    if (!p.followUp) return { ...own, kind: p.myPriority === 'A' ? 'act' : 'wait' };
+    const left = daysUntil(p.followUp);
+    if (left < 0) return { ...own, kind: 'act', due: 'Overdue by ' + plural(-left, 'day') };
+    if (left === 0) return { ...own, kind: 'act', due: 'Due today' };
+    if (left <= 2) return { ...own, kind: 'act', due: 'Due in ' + plural(left, 'day') };
+    return { ...own, kind: 'wait', due: 'By ' + niceDate(p.followUp) };
+  }
+  return suggestedStep(p);
+}
+
+function suggestedStep(p) {
+  const d = p.lastContact ? daysBetween(parseDate(p.lastContact), today()) : null;
+  const t = p.tags || [];
+  switch (p.stage) {
+    case 'To contact': {
+      const hooks = [];
+      if (t.some(x => x.startsWith('INSEAD'))) hooks.push('INSEAD');
+      if (t.includes('Greek')) hooks.push('Greece');
+      if (t.includes('Swiss')) hooks.push('Switzerland');
+      if (t.includes('EDHEC')) hooks.push('EDHEC');
+      return { kind: 'act', text: 'Send a first message. Mention ' + (hooks.length ? hooks.join(' and ') : 'why their desk interests you') + '.' };
+    }
+    case 'Met in person':
+      return { kind: 'act', text: d !== null && d >= 14
+        ? 'Follow up now. You met ' + plural(d, 'day') + ' ago, so remind them where.'
+        : 'Follow up while they still remember you. Mention where you met.' };
+    case 'Messaged':
+      if (d === null || d >= 7) return { kind: 'act', text: 'Nudge with a short, friendly follow-up.' };
+      return { kind: 'wait', text: 'Wait. Nudge in ' + plural(7 - d, 'day') + ' if there is no reply.' };
+    case 'Replied':
+      return { kind: 'act', text: 'Suggest two times for a 20-minute coffee chat.' };
+    case 'Intro offered':
+      return { kind: 'act', text: 'Take up the intro: reply with your CV and what you are aiming for.' };
+    case 'Chat booked':
+      return { kind: 'act', text: 'Prepare three questions about their desk and their path.' };
+    case 'Chat done':
+      if (d !== null && d > 1) return { kind: 'act', text: 'Send your thank-you now. It is overdue.' };
+      return { kind: 'act', text: 'Send a thank-you within 24 hours.' };
+    case 'Thanked':
+      if (hasOpenApp(p.firm) && helpScore(p) >= 30) return { kind: 'act', text: 'Ask whether they could refer you for your application.' };
+      if (d !== null && d >= 30) return { kind: 'act', text: 'Send a short update to keep in touch.' };
+      return { kind: 'wait', text: 'Wait. Keep in touch in a few weeks.' };
+    case 'Referral asked':
+      if (d === null || d >= 7) return { kind: 'act', text: 'Nudge politely about the referral.' };
+      return { kind: 'wait', text: 'Wait. Follow up in ' + plural(7 - d, 'day') + '.' };
+    case 'Referred':
+      return { kind: 'done', text: 'Thank them and keep them posted on your progress.' };
+    case 'Gone quiet':
+      if (d !== null && d >= 30) return { kind: 'act', text: 'Try one last friendly nudge, or let it go.' };
+      return { kind: 'wait', text: 'Wait. Leave it for a few weeks.' };
+  }
+  return { kind: 'wait', text: 'Wait.' };
+}
+
+function profileGroup(p) {
+  const t = p.tags || [];
+  const link = t.includes('Greek') || t.includes('Swiss');
+  if (t.includes('INSEAD MIM')) return link ? 'INSEAD MIM + Greek/Swiss' : 'INSEAD MIM';
+  if (t.includes('INSEAD MBA')) return link ? 'INSEAD MBA + Greek/Swiss' : 'INSEAD MBA';
+  if (t.includes('INSEAD (other)')) return link ? 'INSEAD + Greek/Swiss' : 'INSEAD (other)';
+  if (link) return 'Greek or Swiss';
+  return t.includes('Family / warm intro') ? 'Family / warm intro' : 'Other';
+}
+const PROFILE_ORDER = ['INSEAD MIM + Greek/Swiss', 'INSEAD MIM', 'INSEAD MBA + Greek/Swiss', 'INSEAD + Greek/Swiss', 'INSEAD MBA', 'INSEAD (other)', 'Greek or Swiss', 'Family / warm intro', 'Other'];
+
+// ---------- Rendering helpers ----------
+function esc(s) { return mask(String(s ?? '')).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function options(list, selected) {
+  const all = selected && !list.includes(selected) ? [selected, ...list] : list;
+  return all.map(v => `<option${v === selected ? ' selected' : ''}>${esc(v)}</option>`).join('');
+}
+function matches(q, ...fields) { return !q || fields.some(f => (Array.isArray(f) ? f.join(' ') : f || '').toLowerCase().includes(q)); }
+function query(id) { return document.getElementById(id).value.trim().toLowerCase(); }
+function column(label, cards, cls = '') {
+  return `<section class="col ${cls}"><header><span>${esc(label)}</span><span class="count">${cards.length}</span></header>${cards.join('') || '<div class="empty">Nothing here yet</div>'}</section>`;
+}
+// Columns in a fixed order when given, otherwise in order of first appearance
+function board(list, keyOf, order, cardFn) {
+  const keys = (order || [...new Set(list.map(keyOf))]).filter(k => list.some(x => keyOf(x) === k));
+  return keys.map(k => column(k, list.filter(x => keyOf(x) === k).map(cardFn))).join('');
+}
+function dueBadge(s) {
+  if (!s) return '';
+  const left = daysUntil(s);
+  if (left < 0) return `<span class="badge soon">Overdue ${plural(-left, 'day')}</span>`;
+  if (left === 0) return '<span class="badge soon">Due today</span>';
+  if (left <= 2) return `<span class="badge soon">Due in ${plural(left, 'day')}</span>`;
+  return `<span class="sub">Due ${niceDate(s)}</span>`;
+}
+function deadlineBadge(s) {
+  if (!s) return '';
+  const left = daysUntil(s);
+  if (left < 0) return '<span class="badge past">Deadline passed</span>';
+  if (left <= 7) return `<span class="badge soon">${left === 0 ? 'Due today' : plural(left, 'day') + ' left'}</span>`;
+  return `<span class="sub">Due ${niceDate(s)}</span>`;
+}
+function lastContactText(s) {
+  if (!s) return 'Not contacted yet';
+  const d = daysBetween(parseDate(s), today());
+  return d <= 0 ? 'Last contact: today' : 'Last contact: ' + plural(d, 'day') + ' ago';
+}
+function emptyMsg(el, total, what) {
+  el.innerHTML = total ? `<div class="board-empty">No ${what} match your search.</div>` : `<div class="board-empty">No ${what} yet. Use the + button to add one.</div>`;
+}
+
+// ---------- Applications ----------
+function statusClass(s) { return { Offer: 'st-offer', Rejected: 'st-rejected', Withdrawn: 'st-withdrawn' }[s] || ''; }
+// The people you know at this firm, best first, each one clickable
+function contactsBlock(firm) {
+  const people = peopleAt(firm).sort((x, y) => letterRank(x) - letterRank(y) || priority(y) - priority(x));
+  if (!people.length) return '<div class="contacts none">No contacts yet. Find one.</div>';
+  const items = people.map(p => {
+    const step = nextStep(p);
+    return `<li><button type="button" class="person-link" data-person="${p.id}">
+      <strong>${esc(p.name)}</strong>${p.myPriority ? ` · ${esc(p.myPriority)}` : ''}
+      <div class="sub">${esc([p.role, p.stage].filter(Boolean).join(' · '))}</div>
+      <div class="step-hint ${step.kind}">${esc(step.text)}</div>
+    </button></li>`;
+  }).join('');
+  return `<details class="contacts"><summary>${plural(people.length, 'contact')} at this firm</summary><ul class="contact-list">${items}</ul></details>`;
+}
+function appCard(a, group) {
+  const chip = group === 'type' ? a.status : a.type;
+  return `<article class="card ${statusClass(a.status)}" data-id="${a.id}">
+    <div class="row"><strong>${esc(a.firm)}</strong><span>${a.radar ? '<span class="chip radar" title="Found by your Monday radar">Radar</span> ' : ''}<span class="chip hl">${esc(chip)}</span></span></div>
+    <div>${esc(a.role)}</div>
+    <div class="row sub"><span>${esc([a.roleType, a.location, sizeOf(a.firm)].filter(Boolean).join(' · '))}</span>${a.status === 'To apply' ? deadlineBadge(a.deadline) : ''}</div>
+    ${a.nextAction ? `<div class="next-line"><b>Next:</b> ${esc(a.nextAction)}</div>` : ''}
+    ${contactsBlock(a.firm)}
+    <select class="status-select" aria-label="Status">${options(STATUSES, a.status)}</select>
+  </article>`;
+}
+function renderApps() {
+  const q = query('appSearch');
+  const role = document.getElementById('appRoleFilter').value;
+  const group = document.getElementById('appGroup').value;
+  const size = document.getElementById('appSize').value;
+  const list = state.apps
+    .filter(a => matches(q, a.firm, a.role, a.location, a.notes) && (!role || a.roleType === role) && sizeOk(a.firm, size))
+    .sort((x, y) => (x.deadline || '9999').localeCompare(y.deadline || '9999'));
+  const el = document.getElementById('appBoard');
+  if (!list.length) return emptyMsg(el, state.apps.length, 'applications');
+  // Status shows the whole pipeline, empty stages included. Firm type shows only types you use.
+  el.innerHTML = group === 'status'
+    ? STATUSES.map(s => column(s, list.filter(a => a.status === s).map(a => appCard(a, group)), statusClass(s))).join('')
+    : board(list, a => a.type || 'Other', CATEGORIES, a => appCard(a, group));
+}
+
+// ---------- People ----------
+function personCard(p) {
+  const score = priority(p);
+  const label = priorityLabel(score);
+  const step = nextStep(p);
+  const facts = [p.seniority, p.city, p.track].filter(x => x && x !== '?');
+  const nChats = chatsFor(p).length;
+  return `<article class="card" data-id="${p.id}">
+    <div class="row">
+      <div><strong>${esc(p.name)}</strong><div class="sub">${esc([p.role, p.firm].filter(Boolean).join(' at '))}</div></div>
+      <div class="prio-wrap">
+        ${p.myPriority ? `<div class="letter" title="Your priority">${esc(p.myPriority)}</div>` : ''}
+        <div class="prio ${label.toLowerCase()}" title="Closeness ${closeness(p)} + Recruiting help ${helpScore(p)}">${score}<small>${label}</small></div>
+      </div>
+    </div>
+    ${p.connection ? `<div class="link-line">🔗 ${esc(p.connection)}</div>` : ''}
+    <div class="chips">${facts.map(f => `<span class="chip">${esc(f)}</span>`).join('')}${(p.tags || []).map(t => `<span class="chip hl">${esc(t)}</span>`).join('')}</div>
+    <select class="stage-select" aria-label="Where things stand">${options(STAGES, p.stage)}</select>
+    <div class="next ${step.kind}"><b>${step.mine ? 'Your next step' : 'Suggested next step'}${step.due ? ' · ' + esc(step.due) : ''}</b>${esc(step.text)}</div>
+    <div class="card-foot"><span class="sub">${lastContactText(p.lastContact)}${nChats ? ' · ' + plural(nChats, 'chat note') : ''}</span><button class="ghost touch">Contacted today</button></div>
+  </article>`;
+}
+function renderPeople() {
+  const q = query('personSearch');
+  const group = document.getElementById('personGroup').value;
+  const size = document.getElementById('personSize').value;
+  const list = state.people
+    .filter(p => matches(q, p.name, p.firm, p.role, p.city, p.track, p.connection, p.insight, p.verdict, p.notes) && sizeOk(p.firm, size))
+    .sort((x, y) => letterRank(x) - letterRank(y) || priority(y) - priority(x));
+  const keyOf = { firm: p => (p.firm || 'No firm').trim(), category: categoryOfPerson, role: p => p.seniority, profile: profileGroup, stage: p => p.stage, track: p => p.track || 'No track' }[group];
+  const order = { category: [...CATEGORIES, NOT_SORTED], role: SENIORITY_NAMES, profile: PROFILE_ORDER, stage: STAGES }[group];
+  const el = document.getElementById('peopleBoard');
+  const html = board(list, keyOf, order, personCard);
+  if (html) el.innerHTML = html; else emptyMsg(el, state.people.length, 'people');
+}
+
+// ---------- Coffee chats ----------
+function bullets(items) { return `<ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`; }
+function chatCard(c) {
+  const ins = c.insights || [], leads = c.leads || [], qs = c.questions || [];
+  const more = ins.slice(4);
+  const hasMore = more.length || leads.length || qs.length;
+  return `<article class="card" data-id="${c.id}">
+    <div class="row"><div><strong>${esc(c.person)}</strong><div class="sub">${esc(c.firm)}</div></div><span class="sub">${c.date ? longDate(c.date) : 'Date unknown'}</span></div>
+    ${c.topics ? `<div class="chips">${c.topics.split(',').map(t => `<span class="chip">${esc(t.trim())}</span>`).join('')}</div>` : ''}
+    ${c.summary ? `<p>${esc(c.summary)}</p>` : ''}
+    ${ins.length ? `<div class="label">Key insights</div>${bullets(ins.slice(0, 4))}` : ''}
+    ${hasMore ? `<details><summary>More${more.length ? ' insights' : ''}${leads.length ? ', leads' : ''}${qs.length ? ', questions for next time' : ''}</summary>
+      ${more.length ? bullets(more) : ''}
+      ${leads.length ? `<div class="label">Leads</div>${bullets(leads)}` : ''}
+      ${qs.length ? `<div class="label">Questions for next time</div>${bullets(qs)}` : ''}
+    </details>` : ''}
+    <div class="feeling ${c.feeling ? '' : 'empty'}"><b>How I felt</b>${c.feeling ? esc(c.feeling) : 'Click to add how you felt after this chat.'}</div>
+  </article>`;
+}
+function renderChats() {
+  const q = query('chatSearch');
+  const list = state.chats
+    .filter(c => matches(q, c.person, c.firm, c.summary, c.topics, c.insights, c.leads, c.questions, c.feeling))
+    .sort((x, y) => (y.date || '0').localeCompare(x.date || '0'));
+  const el = document.getElementById('chatList');
+  if (list.length) el.innerHTML = list.map(chatCard).join(''); else emptyMsg(el, state.chats.length, 'coffee chats');
+}
+
+// ---------- Firms and deadlines ----------
+function firmCard(f) {
+  const people = peopleAt(f.name), apps = appsAt(f.name);
+  const known = [...new Set([...people.map(p => p.name), ...(f.contacts ? f.contacts.split(/,| and /).map(s => s.trim()) : [])])].filter(Boolean);
+  return `<article class="card" data-id="${f.id}">
+    <div class="row"><strong>${esc(f.name)}</strong>${f.status ? `<span class="chip hl">${esc(f.status)}</span>` : ''}</div>
+    ${f.cities || f.size ? `<div class="sub">${esc([f.size, f.cities].filter(Boolean).join(' · '))}</div>` : ''}
+    ${f.focus ? `<div class="clamp">${esc(f.focus)}</div>` : ''}
+    ${f.relevance ? `<div class="clamp sub">${esc(f.relevance)}</div>` : ''}
+    ${f.action ? `<div class="next-line"><b>Next:</b> ${esc(f.action)}</div>` : ''}
+    <div class="contacts ${known.length ? '' : 'none'}">${!known.length ? 'No contacts yet. Find one.' : demo ? plural(known.length, 'contact') : 'People: ' + esc(known.slice(0, 3).join(', ')) + (known.length > 3 ? ' +' + (known.length - 3) : '')}</div>
+    ${apps.length ? `<div class="sub">${plural(apps.length, 'application')}</div>` : ''}
+  </article>`;
+}
+function renderFirms() {
+  const q = query('firmSearch');
+  const group = document.getElementById('firmGroup').value;
+  const size = document.getElementById('firmSize').value;
+  const list = state.firms.filter(f => matches(q, f.name, f.cities, f.focus, f.relevance, f.action, f.contacts) && (!size || f.size === size));
+  const el = document.getElementById('firmBoard');
+  const order = { category: CATEGORIES, size: [...SIZES, 'Size not set'] }[group] || null;
+  const html = board(list, f => f[group] || (group === 'size' ? 'Size not set' : 'Other'), order, firmCard);
+  if (html) el.innerHTML = html; else emptyMsg(el, state.firms.length, 'firms');
+
+  const dl = state.deadlines;
+  document.getElementById('deadlinePanel').hidden = !dl.length;
+  document.getElementById('deadlineList').innerHTML = dl.map(d => `<article class="card">
+    <div class="row"><strong>${esc(d.firm)}</strong><span class="chip">${esc(d.section)}</span></div>
+    <div class="sub">${esc([d.programme, d.start].filter(Boolean).join(' · '))}</div>
+    ${d.how ? `<p>${esc(d.how)}</p>` : ''}
+    ${d.fits ? `<div class="next-line"><b>Fits my window?</b> ${esc(d.fits)}</div>` : ''}
+    ${d.action ? `<div class="next-line"><b>Action:</b> ${esc(d.action)}</div>` : ''}
+  </article>`).join('');
+}
+
+// ---------- Events ----------
+function eventCard(e) {
+  const when = e.date ? longDate(e.date) : 'Date to check';
+  return `<article class="card" data-id="${e.id}">
+    <div class="row"><strong>${esc(e.name)}</strong>${e.status ? `<span class="chip hl">${esc(e.status)}</span>` : ''}</div>
+    <div class="sub">${esc(when)}${e.where ? ' · ' + esc(e.where) : ''}</div>
+    ${e.met ? `<div class="label">Who I met</div><p class="private">${esc(e.met)}</p>` : ''}
+    ${e.takeaways ? `<div class="label">Key takeaways</div><p>${esc(e.takeaways)}</p>` : ''}
+    ${e.followUps ? `<div class="next-line"><b>Follow-ups:</b> <span class="private">${esc(e.followUps)}</span></div>` : ''}
+  </article>`;
+}
+function renderEvents() {
+  const q = query('eventSearch');
+  const list = state.events
+    .filter(e => matches(q, e.name, e.where, e.met, e.takeaways))
+    .sort((x, y) => (y.date || '9999').localeCompare(x.date || '9999'));
+  const el = document.getElementById('eventList');
+  if (list.length) el.innerHTML = list.map(eventCard).join(''); else emptyMsg(el, state.events.length, 'events');
+}
+
+// ---------- Actions ----------
+function actionSections() { return [...new Set(['This week', 'Next week', 'Ongoing / parked', ...state.actions.map(a => a.section)])]; }
+function actionRow(a) {
+  return `<div class="action ${a.done ? 'done' : ''}" data-id="${a.id}">
+    <input type="checkbox" class="done-box" aria-label="Done"${a.done ? ' checked' : ''}>
+    <div class="a-main"><div class="a-text">${esc(a.action)}</div><div class="sub">${esc([a.who, a.why].filter(Boolean).join(' · '))}</div></div>
+    <div class="a-side">${a.status === 'Waiting' && !a.done ? '<span class="chip">Waiting</span>' : ''}${a.done ? '' : dueBadge(a.due)}${a.priority ? `<span class="letter">${esc(a.priority)}</span>` : ''}</div>
+  </div>`;
+}
+function renderActions() {
+  const q = query('actionSearch');
+  const hide = document.getElementById('hideDone').checked;
+  const list = state.actions.filter(a => (!hide || !a.done) && matches(q, a.action, a.who, a.why));
+  const el = document.getElementById('actionList');
+  const sections = [...new Set(state.actions.map(a => a.section))];
+  const html = sections.map(s => {
+    const rows = list.filter(a => a.section === s)
+      .sort((x, y) => letterRank(x) - letterRank(y) || (x.due || '9999').localeCompare(y.due || '9999'));
+    return rows.length ? `<h3>${esc(s)}</h3>${rows.map(actionRow).join('')}` : '';
+  }).join('');
+  if (html) el.innerHTML = html;
+  else if (state.actions.length && hide && !q) el.innerHTML = '<div class="board-empty">All done. Nice work.</div>';
+  else emptyMsg(el, state.actions.length, 'actions');
+}
+
+// ---------- This week ----------
+// One screen for Monday morning: what is due, who to contact, which applications need you, what is coming up
+function weekRow(kind, id, title, sub, step, side) {
+  return `<div class="action" data-kind="${kind}" data-id="${id}">
+    <div class="a-main"><div class="a-text">${esc(title)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}${step ? `<div class="a-step ${step.kind || ''}">${esc(step.text)}</div>` : ''}</div>
+    <div class="a-side">${side || ''}</div>
+  </div>`;
+}
+function weekSection(title, rows, empty) {
+  return `<h3>${esc(title)}<span class="count">${rows.length}</span></h3>${rows.join('') || `<div class="empty">${esc(empty)}</div>`}`;
+}
+function renderWeek() {
+  const soon = (s, days) => s && daysUntil(s) <= days;
+  const byRank = (x, y) => letterRank(x) - letterRank(y);
+
+  const actions = state.actions
+    .filter(a => !a.done && (soon(a.due, 7) || (!a.due && /^this week/i.test(a.section || ''))))
+    .sort((x, y) => (x.due || '9999').localeCompare(y.due || '9999') || byRank(x, y));
+
+  const people = state.people
+    .map(p => ({ p, step: nextStep(p) }))
+    .filter(x => x.step.kind === 'act')
+    .sort((x, y) => byRank(x.p, y.p) || priority(y.p) - priority(x.p))
+    .map(({ p, step }) => weekRow('people', p.id, p.name, [p.firm, p.connection].filter(Boolean).join(' · '),
+      { kind: 'act', text: (step.due ? step.due + ': ' : '') + step.text },
+      p.myPriority ? `<span class="letter">${esc(p.myPriority)}</span>` : ''));
+
+  const apps = state.apps
+    .filter(a => (a.status === 'To apply' && (!a.deadline || soon(a.deadline, 14))) || ['HireVue / online test', 'Final round', 'Offer'].includes(a.status))
+    .sort((x, y) => STATUSES.indexOf(y.status) - STATUSES.indexOf(x.status))
+    .map(a => weekRow('apps', a.id, a.firm + ' · ' + a.role, a.status, a.nextAction ? { text: 'Next: ' + a.nextAction } : null,
+      a.status === 'To apply' ? deadlineBadge(a.deadline) : `<span class="chip hl">${esc(a.status)}</span>`));
+
+  const events = state.events
+    .filter(e => e.date && daysUntil(e.date) >= 0 && daysUntil(e.date) <= 21)
+    .sort((x, y) => x.date.localeCompare(y.date))
+    .map(e => weekRow('events', e.id, e.name, [longDate(e.date), e.where].filter(Boolean).join(' · '), null, e.status ? `<span class="chip">${esc(e.status)}</span>` : ''));
+
+  const t = today(), monday = new Date(t); monday.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+  document.getElementById('weekList').innerHTML =
+    `<h2 style="margin:4px 0 2px">Week of ${monday.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}</h2>
+     <p class="week-intro">Tick actions as you go. Click anything to open it.</p>` +
+    weekSection('Actions due or overdue', actions.map(actionRow), 'Nothing due this week.') +
+    weekSection('People to contact', people, 'Nobody needs a message right now.') +
+    weekSection('Applications that need you', apps, 'No live applications or close deadlines.') +
+    weekSection('Coming up (next 3 weeks)', events, 'No events in the next 3 weeks.');
+}
+
+// ---------- Stats ----------
+function renderStats() {
+  const active = state.apps.filter(a => IN_PROGRESS.includes(a.status)).length;
+  const interviews = state.apps.filter(a => ['HireVue / online test', 'Final round'].includes(a.status)).length;
+  const offers = state.apps.filter(a => a.status === 'Offer').length;
+  const nextSteps = state.people.filter(p => nextStep(p).kind === 'act').length;
+  const weekActions = state.actions.filter(a => !a.done && a.due && daysUntil(a.due) <= 7).length;
+  const stats = [
+    [state.apps.length, 'Applications'], [active, 'In progress'], [interviews, 'HireVue or final'], [offers, 'Offers'],
+    [state.people.length, 'People'], [nextSteps, 'People to act on'], [state.chats.length, 'Coffee chats'], [weekActions, 'Actions due this week']
+  ];
+  document.getElementById('stats').innerHTML = stats.map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+  document.getElementById('sampleBanner').hidden = !state.sample;
+}
+
+function render() { if (demo) buildMask(); renderStats(); renderWeek(); renderApps(); renderPeople(); renderChats(); renderFirms(); renderEvents(); renderActions(); }
+
+// ---------- Application and person forms ----------
+document.querySelectorAll('select[data-options]').forEach(s => { s.innerHTML = options(LISTS[s.dataset.options]); });
+document.getElementById('appRoleFilter').innerHTML += options(ROLE_TYPES);
+['appSize', 'personSize', 'firmSize'].forEach(id => { document.getElementById(id).innerHTML += options(SIZES); });
+document.getElementById('tagBoxes').innerHTML = TAGS.map(t => `<label><input type="checkbox" name="tags" value="${esc(t)}">${esc(t)}</label>`).join('');
+
+let editing = null;
+
+function openApp(id) {
+  if (demoBlocks()) return;
+  const a = state.apps.find(x => x.id === id);
+  editing = a ? a.id : null;
+  const f = document.getElementById('appForm');
+  f.reset();
+  if (a) for (const k of ['firm', 'type', 'role', 'roleType', 'status', 'location', 'deadline', 'link', 'nextAction', 'notes']) f.elements[k].value = a[k] || '';
+  document.getElementById('appTitle').textContent = a ? 'Edit application' : 'Add application';
+  document.getElementById('deleteApp').hidden = !a;
+  document.getElementById('appDialog').showModal();
+}
+
+function openPerson(id) {
+  if (demoBlocks()) return;
+  const p = state.people.find(x => x.id === id);
+  editing = p ? p.id : null;
+  const f = document.getElementById('personForm');
+  f.reset();
+  const firmNames = [...new Set([...state.apps.map(a => a.firm), ...state.firms.map(x => x.name)])];
+  document.getElementById('firmList').innerHTML = firmNames.map(n => `<option value="${esc(n)}">`).join('');
+  if (p) {
+    for (const k of ['name', 'firm', 'role', 'seniority', 'city', 'track', 'stage', 'lastContact', 'myPriority', 'followUp', 'myNextStep', 'connection', 'source', 'insight', 'verdict', 'notes']) f.elements[k].value = p[k] || '';
+    f.querySelectorAll('input[name=tags]').forEach(c => { c.checked = (p.tags || []).includes(c.value); });
+  }
+  document.getElementById('personTitle').textContent = p ? 'Edit person' : 'Add person';
+  document.getElementById('deletePerson').hidden = !p;
+  document.getElementById('personDialog').showModal();
+}
+
+function upsert(kind, data, id) {
+  const list = state[kind];
+  const i = list.findIndex(x => x.id === id);
+  if (i >= 0) list[i] = { ...list[i], ...data }; else list.push({ id: uid(), ...data });
+  save(); render();
+}
+function remove(kind, id, label) {
+  if (!confirm(`Delete this ${label}?`)) return false;
+  state[kind] = state[kind].filter(x => x.id !== id);
+  save(); render();
+  return true;
+}
+
+document.getElementById('appForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target));
+  data.firm = data.firm.trim();
+  upsert('apps', data, editing);
+  document.getElementById('appDialog').close();
+});
+document.getElementById('personForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const data = Object.fromEntries(fd);
+  data.tags = fd.getAll('tags');
+  data.firm = data.firm.trim();
+  upsert('people', data, editing);
+  document.getElementById('personDialog').close();
+});
+document.getElementById('deleteApp').addEventListener('click', () => { if (remove('apps', editing, 'application')) document.getElementById('appDialog').close(); });
+document.getElementById('deletePerson').addEventListener('click', () => { if (remove('people', editing, 'person')) document.getElementById('personDialog').close(); });
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+
+// ---------- Generic form: chats, firms, events, actions ----------
+// Each field: [key, label, type, options]. 'lines' = one item per line.
+const SPECS = {
+  chats: { title: 'coffee chat', fields: [
+    ['person', 'Person'], ['firm', 'Firm'], ['date', 'Date', 'date'], ['topics', 'Topics (comma separated)'],
+    ['summary', 'Summary', 'textarea'], ['insights', 'Key insights (one per line)', 'lines'],
+    ['leads', 'Leads (one per line)', 'lines'], ['questions', 'Questions for next time (one per line)', 'lines'],
+    ['feeling', 'How I felt after it', 'textarea']] },
+  firms: { title: 'firm', fields: [
+    ['name', 'Firm'], ['category', 'Category', 'select', CATEGORIES], ['size', 'Size', 'select', ['', ...SIZES]], ['cities', 'Cities'], ['status', 'Status'],
+    ['focus', 'What they do / desk focus', 'textarea'], ['relevance', 'Why it matters to me', 'textarea'],
+    ['action', 'Next action'], ['contacts', 'Contacts (names)']] },
+  events: { title: 'event', fields: [
+    ['name', 'Event'], ['date', 'Date', 'date'], ['where', 'Where'], ['status', 'Status', 'select', EVENT_STATUSES],
+    ['met', 'Who I met', 'textarea'], ['takeaways', 'Key takeaways', 'textarea'], ['followUps', 'Follow-ups']] },
+  actions: { title: 'action', fields: [
+    ['action', 'Action', 'textarea'], ['who', 'Who / what'], ['why', 'Why now'], ['due', 'Due', 'date'],
+    ['priority', 'Priority', 'select', MY_PRIORITIES], ['section', 'Section', 'select', actionSections], ['done', 'Done', 'checkbox']] }
+};
+let gen = { kind: null, id: null };
+
+function openGeneric(kind, id) {
+  if (demoBlocks()) return;
+  const spec = SPECS[kind];
+  const item = state[kind].find(x => x.id === id);
+  gen = { kind, id: item ? item.id : null };
+  document.getElementById('genTitle').textContent = (item ? 'Edit ' : 'Add ') + spec.title;
+  document.getElementById('genFields').innerHTML = spec.fields.map(([k, label, type = 'text', opts], i) => {
+    const v = item ? item[k] : '';
+    const req = i === 0 ? ' required' : '';
+    if (type === 'textarea' || type === 'lines')
+      return `<label class="field full">${label}<textarea name="${k}"${req}>${esc(type === 'lines' ? (v || []).join('\n') : v)}</textarea></label>`;
+    if (type === 'select')
+      return `<label class="field">${label}<select name="${k}">${options(typeof opts === 'function' ? opts() : opts, v || '')}</select></label>`;
+    if (type === 'checkbox')
+      return `<label class="field check"><span><input type="checkbox" name="${k}"${v ? ' checked' : ''}> ${label}</span></label>`;
+    return `<label class="field">${label}<input name="${k}" type="${type}" value="${esc(v)}"${req}></label>`;
+  }).join('');
+  document.getElementById('genDelete').hidden = !item;
+  document.getElementById('genDialog').showModal();
+}
+
+document.getElementById('genForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, data = {};
+  for (const [k, , type = 'text'] of SPECS[gen.kind].fields) {
+    const el = f.elements[k];
+    data[k] = type === 'checkbox' ? el.checked : type === 'lines' ? el.value.split('\n').map(s => s.trim()).filter(Boolean) : el.value.trim();
+  }
+  upsert(gen.kind, data, gen.id);
+  document.getElementById('genDialog').close();
+});
+document.getElementById('genDelete').addEventListener('click', () => { if (remove(gen.kind, gen.id, SPECS[gen.kind].title)) document.getElementById('genDialog').close(); });
+document.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => openGeneric(b.dataset.add, null)));
+
+// Clicking a card opens it, except on its own controls
+function onCardClick(containerId, kind, open) {
+  document.getElementById(containerId).addEventListener('click', e => {
+    const card = e.target.closest('[data-id]');
+    if (!card || e.target.closest('select, button, input, details')) return;
+    open(card.dataset.id);
+  });
+}
+onCardClick('appBoard', 'apps', openApp);
+// A name in an application's contact list opens that person's card
+document.getElementById('appBoard').addEventListener('click', e => {
+  const link = e.target.closest('.person-link');
+  if (link) openPerson(link.dataset.person);
+});
+onCardClick('peopleBoard', 'people', openPerson);
+['chats:chatList', 'firms:firmBoard', 'events:eventList', 'actions:actionList'].forEach(s => {
+  const [kind, el] = s.split(':');
+  onCardClick(el, kind, id => openGeneric(kind, id));
+});
+
+// ---------- Quick controls on cards ----------
+document.getElementById('appBoard').addEventListener('change', e => {
+  if (!e.target.matches('.status-select')) return;
+  state.apps.find(x => x.id === e.target.closest('.card').dataset.id).status = e.target.value;
+  save(); render();
+});
+document.getElementById('peopleBoard').addEventListener('change', e => {
+  if (!e.target.matches('.stage-select')) return;
+  const p = state.people.find(x => x.id === e.target.closest('.card').dataset.id);
+  // A new stage makes your old next step out of date: keep it in notes, then show a fresh suggestion
+  if (p.myNextStep) {
+    p.notes = ((p.notes || '') + `\nEarlier next step (${niceDate(isoDate(today()))}): ${p.myNextStep}`).trim();
+    p.myNextStep = ''; p.followUp = '';
+  }
+  p.stage = e.target.value; p.lastContact = isoDate(today());
+  save(); render();
+});
+document.getElementById('peopleBoard').addEventListener('click', e => {
+  if (!e.target.closest('.touch')) return;
+  state.people.find(x => x.id === e.target.closest('.card').dataset.id).lastContact = isoDate(today());
+  save(); render();
+});
+// This week: tick an action, or click a row to open it
+document.getElementById('weekList').addEventListener('change', e => {
+  if (!e.target.matches('.done-box')) return;
+  state.actions.find(x => x.id === e.target.closest('.action').dataset.id).done = e.target.checked;
+  save(); render();
+});
+document.getElementById('weekList').addEventListener('click', e => {
+  const row = e.target.closest('.action');
+  if (!row || e.target.matches('input')) return;
+  const kind = row.dataset.kind || 'actions';
+  if (kind === 'people') openPerson(row.dataset.id);
+  else if (kind === 'apps') openApp(row.dataset.id);
+  else openGeneric(kind, row.dataset.id);
+});
+document.getElementById('actionList').addEventListener('change', e => {
+  if (!e.target.matches('.done-box')) return;
+  const a = state.actions.find(x => x.id === e.target.closest('.action').dataset.id);
+  a.done = e.target.checked;
+  save(); render();
+});
+
+// ---------- Toolbars, tabs, sample, reload ----------
+const RERENDER = {
+  appSearch: renderApps, appGroup: renderApps, appRoleFilter: renderApps, appSize: renderApps,
+  personSearch: renderPeople, personGroup: renderPeople, personSize: renderPeople,
+  chatSearch: renderChats, firmSearch: renderFirms, firmGroup: renderFirms, firmSize: renderFirms,
+  eventSearch: renderEvents, actionSearch: renderActions, hideDone: renderActions
+};
+Object.entries(RERENDER).forEach(([id, fn]) => document.getElementById(id).addEventListener('input', fn));
+document.getElementById('addApp').addEventListener('click', () => openApp(null));
+document.getElementById('addPerson').addEventListener('click', () => openPerson(null));
+
+function showTab(name) {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('active', x.dataset.tab === name));
+  document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== 'tab-' + name; });
+  try { localStorage.setItem(KEY + '.tab', name); } catch (e) { /* ignore */ }
+}
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+document.getElementById('clearSample').addEventListener('click', () => {
+  if (!confirm('Remove all sample applications and people?')) return;
+  state = emptyState();
+  save(); render();
+});
+document.getElementById('backupBtn').addEventListener('click', backup);
+document.getElementById('demoBtn').addEventListener('click', () => setDemo(!demo));
+document.getElementById('demoOff').addEventListener('click', () => setDemo(false));
+document.getElementById('restoreBackup').addEventListener('click', async () => {
+  let data;
+  try {
+    const res = await fetch('backup/latest', { cache: 'no-store' });
+    if (!res.ok) throw new Error();
+    data = await res.json();
+  } catch (e) { alert('No backup found yet. Click "Back up" first.'); return; }
+  if (!confirm('Replace what is in this browser with your last backup' + (data.backedUpAt ? ' (' + data.backedUpAt.replace('T', ' ') + ')' : '') + '?')) return;
+  state = data;
+  KINDS.forEach(k => { if (!Array.isArray(state[k])) state[k] = []; });
+  save(); render();
+});
+document.getElementById('reloadSheet').addEventListener('click', async () => {
+  if (!confirm('Replace everything in this browser with the data from your spreadsheet? Changes made only in this page will be lost.')) return;
+  const data = await loadSpreadsheet();
+  if (!data) { alert('Could not find my-data.json. Ask Claude to run the import again.'); return; }
+  state = data; applyUpdates(await loadUpdates()); save(); render();
+});
+
+// Updates Claude writes from what you say in chat (updates.json). Each one is applied once, then remembered.
+async function loadUpdates() {
+  try {
+    const res = await fetch('updates.json', { cache: 'no-store' });
+    return res.ok ? await res.json() : [];
+  } catch (e) { return []; }
+}
+function applyUpdates(updates) {
+  state.appliedUpdates = state.appliedUpdates || [];
+  let n = 0;
+  for (const u of updates) {
+    if (!u.id || state.appliedUpdates.includes(u.id) || !Array.isArray(state[u.kind])) continue;
+    if (u.add) state[u.kind].push({ id: uid(), ...u.add });
+    else {
+      // Find the item whose field starts with the given text, e.g. { name: 'Igor' }
+      const [field, text] = Object.entries(u.match || {})[0] || [];
+      const item = field && state[u.kind].find(x => String(x[field] || '').toLowerCase().startsWith(String(text).toLowerCase()));
+      if (!item) continue; // not found yet: try again next time
+      Object.assign(item, u.set || {});
+    }
+    state.appliedUpdates.push(u.id);
+    n++;
+  }
+  return n;
+}
+
+// Brings data saved by an older version up to date. Returns true if anything changed.
+function upgradeSaved(sheet) {
+  let changed = false;
+  const set = (obj, key, value) => { if (value && obj[key] !== value) { obj[key] = value; changed = true; } };
+  state.apps.forEach(a => { set(a, 'status', OLD_STATUSES[a.status]); set(a, 'type', OLD_CATEGORIES[a.type]); });
+  state.firms.forEach(f => { set(f, 'category', OLD_CATEGORIES[f.category]); });
+  if (sheet) {
+    // Sizes and new firm cards come from the spreadsheet import; your own edits are kept
+    sheet.firms.forEach(sf => {
+      const mine = firmOf(sf.name);
+      if (!mine) { state.firms.push(sf); changed = true; }
+      else if (!mine.size) set(mine, 'size', sf.size);
+    });
+    // How you know each person: copied once, then your own edits are kept
+    sheet.people.forEach(sp => {
+      const mine = state.people.find(p => p.name === sp.name || (sp.sheetName && p.name === sp.sheetName));
+      if (mine && sp.connection && !mine.connection) {
+        Object.assign(mine, { name: sp.name, role: sp.role || mine.role, connection: sp.connection, tags: sp.tags });
+        if (sp.stage !== mine.stage && mine.stage === 'To contact') mine.stage = sp.stage;
+        changed = true;
+      }
+    });
+    // People you asked to drop
+    const before = state.people.length;
+    state.people = state.people.filter(p => !(sheet.dropped || []).includes(p.name));
+    if (state.people.length !== before) changed = true;
+    // New applications: only for firms you have no application at yet
+    sheet.apps.forEach(sa => { if (!appsAt(sa.firm).length) { state.apps.push(sa); changed = true; } });
+  }
+  return changed;
+}
+
+// Start: your saved changes first, then your spreadsheet, then sample data.
+// Saved data from an older version gets the new sections filled in from the spreadsheet.
+(async function start() {
+  const saved = loadSaved();
+  const sheet = await loadSpreadsheet();
+  state = saved || sheet || sampleData();
+  KINDS.forEach(k => { if (!Array.isArray(state[k])) state[k] = (sheet && sheet[k]) || []; });
+  if (saved && upgradeSaved(sheet)) save();
+  if (applyUpdates(await loadUpdates())) save();
+  if (readKey('.demo')) setDemo(true); else render();
+  showBackupStatus();
+  let tab = 'week';
+  try { tab = localStorage.getItem(KEY + '.tab') || 'week'; } catch (e) { /* ignore */ }
+  if (document.getElementById('tab-' + tab)) showTab(tab);
+})();
+</script>
+</body>
+</html>
