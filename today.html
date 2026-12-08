@@ -3,106 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trading Compass</title>
+<title>TCMP · Trading Compass</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
 <style>
   :root {
-    --bg: #f7f6f2; --panel: #ffffff; --text: #1d2430; --muted: #6b7380; --line: #e6e3dc;
-    --accent: #2f5d50; --accent-soft: #e5efe9; --warn: #9a5b00; --warn-soft: #fbf0dc; --done: #3c7a52;
+    --bg: #050505; --panel: #0d0d0d; --line: #262626; --text: #e8e2d0; --muted: #8a8577;
+    --amber: #ffb000; --amber-dim: #3a2900; --green: #22d36b; --red: #ff5a4f; --cyan: #5cc8ff; --blue: #1a2b4a;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  button, input { font: inherit; color: inherit; }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 18px 60px; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-  header h1 { font-size: 19px; margin: 0; letter-spacing: -.01em; }
-  header .date { color: var(--muted); font-size: 13px; }
-  nav { display: flex; gap: 4px; background: #ecebe5; border-radius: 12px; padding: 4px; margin-bottom: 22px; }
-  nav button { flex: 1; border: 0; background: none; padding: 9px; border-radius: 9px; cursor: pointer; color: var(--muted); font-weight: 600; }
-  nav button.on { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 26px 0 10px; font-weight: 700; }
-  h2 .n { color: var(--text); margin-left: 6px; }
-  .hello { font-size: 22px; font-weight: 650; margin: 0 0 4px; }
-  .sub { color: var(--muted); font-size: 13px; }
-  .row { display: flex; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; }
-  .row .main { flex: 1; min-width: 0; }
-  .row .t { font-weight: 600; }
-  .row .s { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .row input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); flex: none; cursor: pointer; }
-  .pill { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: #efeee9; color: var(--muted); white-space: nowrap; }
-  .pill.warn { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
-  .pill.ok { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-  .mini { border: 1px solid var(--line); background: none; border-radius: 8px; padding: 4px 9px; font-size: 12.5px; cursor: pointer; color: var(--muted); }
-  .mini:hover { color: var(--text); border-color: #cfcabf; }
-  .more { border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; padding: 6px 2px; }
-  .empty { color: var(--muted); padding: 14px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
-  input[type=search] { width: 100%; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 4px; }
-  .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 4px 11px; cursor: pointer; font-size: 13px; color: var(--muted); }
-  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .lane { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 8px; }
-  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; }
-  .stat b { font-size: 24px; display: block; line-height: 1.1; }
-  .stat span { color: var(--muted); font-size: 13px; }
-  .stat.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-  footer { margin-top: 36px; display: flex; gap: 10px; justify-content: space-between; align-items: center; color: var(--muted); font-size: 13px; }
-  footer a { color: var(--accent); }
-  .detail { white-space: normal; color: var(--muted); font-size: 13px; margin-top: 6px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.45 "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+  button, input, select { font: inherit; color: inherit; }
+  a { color: var(--cyan); text-decoration: none; }
+  .bar { display: flex; align-items: center; gap: 14px; background: var(--amber); color: #000; padding: 5px 14px; font-weight: 700; }
+  .bar .clock { margin-left: auto; font-weight: 600; }
+  .keys { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); background: #0a0a0a; }
+  .keys button { border: 0; border-right: 1px solid var(--line); background: none; padding: 8px 16px; cursor: pointer; color: var(--muted); font-weight: 600; letter-spacing: .04em; }
+  .keys button b { color: var(--amber); margin-right: 6px; }
+  .keys button.on { background: var(--amber); color: #000; }
+  .keys button.on b { color: #000; }
+  .cmd { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  .cmd span { color: var(--amber); font-weight: 700; }
+  .cmd input { flex: 1; background: none; border: 0; outline: none; color: var(--text); caret-color: var(--amber); }
+  .cmd small { color: var(--muted); }
+  .tick { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  .tick div { padding: 7px 14px; border-right: 1px solid var(--line); }
+  .tick div i { font-style: normal; color: var(--muted); margin-right: 8px; }
+  .tick div b { color: var(--amber); }
+  .tick div b.red { color: var(--red); } .tick div b.green { color: var(--green); }
+  main { padding: 12px 14px 40px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; }
+  .pane { border: 1px solid var(--line); background: var(--panel); }
+  .pane h3 { margin: 0; padding: 6px 10px; font-size: 12px; letter-spacing: .08em; color: var(--amber); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .pane h3 em { font-style: normal; color: var(--muted); font-weight: 500; }
+  .r { display: flex; gap: 10px; align-items: center; padding: 6px 10px; border-bottom: 1px solid #161616; }
+  .r:last-child { border-bottom: 0; }
+  .r:hover { background: #141414; }
+  .r .m { flex: 1; min-width: 0; }
+  .r .m .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .r .m .s { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .r.open .m .t, .r.open .m .s { white-space: normal; }
+  .click { cursor: pointer; }
+  .tag { font-size: 11px; padding: 0 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .tag.REC { color: var(--cyan); border-color: #16384a; } .tag.IB { color: #c39bff; border-color: #35215a; } .tag.SAR { color: #ff8ec7; border-color: #4a1a33; }
+  .due { font-size: 12px; white-space: nowrap; color: var(--muted); min-width: 64px; text-align: right; }
+  .due.late { color: var(--red); font-weight: 600; } .due.soon { color: var(--amber); font-weight: 600; }
+  .st { font-size: 11px; padding: 1px 7px; background: var(--amber-dim); color: var(--amber); white-space: nowrap; }
+  .st.g { background: #0b2a18; color: var(--green); } .st.r { background: #2e0d0b; color: var(--red); } .st.b { background: var(--blue); color: var(--cyan); }
+  .btn { border: 1px solid var(--line); background: none; padding: 1px 7px; cursor: pointer; color: var(--muted); font-size: 12px; }
+  .btn:hover { border-color: var(--amber); color: var(--amber); }
+  .chk { width: 15px; height: 15px; accent-color: var(--amber); cursor: pointer; flex: none; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chip { border: 1px solid var(--line); background: none; padding: 3px 10px; cursor: pointer; color: var(--muted); font-weight: 600; letter-spacing: .04em; }
+  .chip.on { border-color: var(--amber); color: #000; background: var(--amber); }
+  .more { border: 0; background: none; color: var(--cyan); cursor: pointer; padding: 6px 10px; }
+  .empty { color: var(--muted); padding: 10px; }
+  .detail { color: var(--text); font-size: 12px; margin-top: 4px; white-space: normal; border-left: 2px solid var(--amber); padding-left: 8px; }
+  .detail b { color: var(--amber); font-weight: 600; }
+  .boxes { display: flex; border: 1px solid var(--line); margin-bottom: 12px; flex-wrap: wrap; }
+  .boxes div { flex: 1; min-width: 120px; padding: 8px 12px; border-right: 1px solid var(--line); cursor: pointer; }
+  .boxes div:last-child { border-right: 0; }
+  .boxes div b { display: block; font-size: 20px; color: var(--amber); }
+  .boxes div span { color: var(--muted); font-size: 11px; letter-spacing: .06em; }
+  .boxes div.on { background: var(--amber); } .boxes div.on b, .boxes div.on span { color: #000; }
+  .path { color: var(--muted); } .path b { color: var(--text); font-weight: 500; } .path i { color: var(--amber); font-style: normal; }
+  .foot { padding: 10px 14px; color: var(--muted); border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .toast { position: fixed; bottom: 16px; right: 16px; background: var(--amber); color: #000; padding: 6px 12px; font-weight: 700; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>🧭 Trading Compass</h1>
-    <span class="date" id="date"></span>
-  </header>
-  <nav>
-    <button data-tab="today" class="on">Today</button>
-    <button data-tab="people">People</button>
-    <button data-tab="pipeline">Pipeline</button>
-  </nav>
-
+<div class="bar"><span>TCMP &lt;GO&gt;</span><span>TRADING COMPASS</span><span class="clock" id="clock"></span></div>
+<div class="keys" id="keys">
+  <button data-tab="today" class="on"><b>1</b>TODAY</button>
+  <button data-tab="people"><b>2</b>PEOPLE</button>
+  <button data-tab="firms"><b>3</b>FIRMS</button>
+  <button data-tab="pipeline"><b>4</b>PIPELINE</button>
+  <button data-tab="events"><b>5</b>EVENTS</button>
+</div>
+<div class="cmd"><span>&gt;</span><input id="cmd" placeholder="add ib: book room for valuation workshop fri   ·   add sar: draft markets update   ·   find binance" autocomplete="off"><small>ENTER</small></div>
+<div class="tick" id="tick"></div>
+<main>
   <section id="today"></section>
   <section id="people" hidden></section>
+  <section id="firms" hidden></section>
   <section id="pipeline" hidden></section>
-
-  <footer>
-    <span id="saved"></span>
-    <span><button class="mini" id="backup">Back up</button> · <a href="index.html">Full app</a></span>
-  </footer>
-</div>
+  <section id="events" hidden></section>
+</main>
+<div class="foot"><span id="saved"></span><span><button class="btn" id="backup">BACK UP</button> &nbsp; <a href="index.html">FULL APP ›</a></span></div>
+<div class="toast" id="toast" hidden></div>
 <script>
 const KEY = 'tradingCompass.v1';
 let state = null;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function today() { const d = new Date(); d.setHours(0, 0, 0, 0); return d; }
-function parseDate(s) { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
-function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-function offset(n) { const d = today(); d.setDate(d.getDate() + n); return iso(d); }
-function daysUntil(s) { return Math.round((parseDate(s) - today()) / 86400000); }
-function nice(s) { return parseDate(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
-function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const parse = s => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const offset = n => { const d = today(); d.setDate(d.getDate() + n); return iso(d); };
+const days = s => Math.round((parse(s) - today()) / 86400000);
+const short = s => parse(s).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).toUpperCase();
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const rank = x => ({ A: 0, B: 1, C: 2 }[x.myPriority ?? x.priority] ?? 3);
-function when(s) {
-  if (!s) return '';
-  const n = daysUntil(s);
-  if (n < 0) return `<span class="pill warn">${-n}d late</span>`;
-  if (n === 0) return '<span class="pill warn">Today</span>';
-  if (n === 1) return '<span class="pill warn">Tomorrow</span>';
-  if (n <= 6) return `<span class="pill">${parseDate(s).toLocaleDateString('en-GB', { weekday: 'short' })}</span>`;
-  return `<span class="pill">${nice(s)}</span>`;
+const STREAMS = { REC: 'Recruiting', IB: 'IB Club', SAR: 'Sardine' };
+const streamOf = a => a.stream === 'IB Club' ? 'IB' : a.stream === 'Sardine' ? 'SAR' : 'REC';
+function due(s) {
+  if (!s) return '<span class="due">—</span>';
+  const n = days(s);
+  if (n < 0) return `<span class="due late">${-n}D LATE</span>`;
+  if (n === 0) return '<span class="due soon">TODAY</span>';
+  if (n === 1) return '<span class="due soon">TMRW</span>';
+  if (n <= 6) return `<span class="due soon">${parse(s).toLocaleDateString('en-GB', { weekday: 'short' }).toUpperCase()}</span>`;
+  return `<span class="due">${short(s)}</span>`;
 }
-function save() {
-  localStorage.setItem(KEY, JSON.stringify(state));
-  localStorage.setItem(KEY + '.changed', new Date().toISOString());
-  showSaved();
-}
-function showSaved() {
-  const b = localStorage.getItem(KEY + '.backup');
-  $('saved').textContent = b ? 'Last backup ' + new Date(b).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Not backed up yet';
-}
-// Same update feed as the full app: each update is applied once
+function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 1800); }
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); localStorage.setItem(KEY + '.changed', new Date().toISOString()); renderAll(); }
 function applyUpdates(list) {
   state.appliedUpdates = state.appliedUpdates || [];
   let n = 0;
@@ -119,125 +133,208 @@ function applyUpdates(list) {
   }
   return n;
 }
+const pane = (title, right, body) => `<div class="pane"><h3><span>${title}</span><em>${right ?? ''}</em></h3>${body}</div>`;
 
-// ---------- Today: max 5 moves, everything else folded ----------
-let showAllToday = false;
-function todayList() {
-  const horizon = offset(3);
-  return state.actions
-    .filter(a => !a.done && a.status !== 'Waiting' && a.due && a.due <= horizon)
-    .sort((x, y) => rank(x) - rank(y) || x.due.localeCompare(y.due));
+// ---------- data views ----------
+const openActions = () => state.actions.filter(a => !a.done && a.status !== 'Waiting');
+const parked = () => state.actions.filter(a => !a.done && a.status === 'Waiting');
+const inPlay = () => state.apps.filter(a => ['HireVue / online test', 'Final round', 'Offer'].includes(a.status));
+const toApply = () => state.apps.filter(a => a.status === 'To apply').sort((x, y) => (x.deadline || '9999').localeCompare(y.deadline || '9999'));
+function pingList() {
+  const parkedText = parked().map(a => (a.who || '') + ' ' + a.action).join(' ').toLowerCase();
+  return state.people.filter(p => p.stage !== 'Gone quiet' && !parkedText.includes(p.name.split(' ')[0].toLowerCase()) &&
+      ((p.followUp && days(p.followUp) <= 2) || (p.stage === 'To contact' && p.myPriority === 'A')))
+    .sort((x, y) => (x.followUp || '9999').localeCompare(y.followUp || '9999') || rank(x) - rank(y));
 }
+const key = s => (s || '').toLowerCase().split(/[ (]/)[0];
+const contactsAt = firm => state.people.filter(p => key(p.firm) && key(p.firm) === key(firm));
+const appsAt = firm => state.apps.filter(a => key(a.firm) === key(firm));
+
+function renderTick() {
+  const acts = openActions(), late = acts.filter(a => a.due && days(a.due) < 0).length;
+  const b = localStorage.getItem(KEY + '.backup');
+  const soon = toApply().filter(a => a.deadline && days(a.deadline) >= 0 && days(a.deadline) <= 14).length;
+  $('tick').innerHTML = [
+    ['MOVES', acts.filter(a => a.due && days(a.due) <= 3).length, ''], ['LATE', late, late ? 'red' : 'green'],
+    ['IN PLAY', inPlay().length, 'green'], ['TO APPLY', toApply().length, ''], ['DEADLINES ≤14D', soon, soon ? 'red' : ''],
+    ['PING', pingList().length, ''], ['NETWORK', state.people.length, ''], ['BACKUP', b ? short(iso(new Date(b))) : 'NONE', b ? '' : 'red'],
+  ].map(([k, v, c]) => `<div><i>${k}</i><b class="${c}">${v}</b></div>`).join('');
+  $('saved').textContent = 'DATA SAVED ' + (localStorage.getItem(KEY + '.changed') || '').slice(0, 16).replace('T', ' ');
+}
+
+// ---------- 1 TODAY ----------
+let streamFilter = 'ALL', showAll = false;
+const moveList = s => openActions().filter(a => a.due && days(a.due) <= 3 && (s === 'ALL' || streamOf(a) === s));
 function renderToday() {
-  const list = todayList();
-  const top = showAllToday ? list : list.slice(0, 5);
-  const late = list.filter(a => daysUntil(a.due) < 0).length;
-  const waiting = state.actions.filter(a => !a.done && a.status === 'Waiting');
-  const parkedWho = waiting.map(a => (a.who || '') + ' ' + a.action).join(' ').toLowerCase();
-  const replies = state.people.filter(p => ['Messaged', 'Intro offered'].includes(p.stage) && p.followUp && daysUntil(p.followUp) <= 0 && !parkedWho.includes(p.name.split(' ')[0].toLowerCase())).slice(0, 3);
-  const live = state.apps.filter(a => ['HireVue / online test', 'Interview', 'Final round', 'Offer'].includes(a.status));
-  const h = new Date().getHours();
+  const acts = moveList(streamFilter).sort((x, y) => rank(x) - rank(y) || x.due.localeCompare(y.due));
+  const shown = showAll ? acts : acts.slice(0, 7);
+  const moves = shown.map(a => `<div class="r" data-a="${a.id}">
+      <input type="checkbox" class="chk" title="Done">
+      <span class="tag ${streamOf(a)}">${streamOf(a)}</span>
+      <div class="m"><div class="t">${esc(a.action)}</div><div class="s">${esc(a.who || '')}</div></div>
+      ${due(a.due)}<button class="btn" data-do="snooze" title="+1 week">+1W</button><button class="btn" data-do="drop" title="Drop">✕</button></div>`).join('')
+    || `<div class="empty">No moves${streamFilter !== 'ALL' ? ' for ' + STREAMS[streamFilter] : ''}. Add one in the command line: <span style="color:var(--amber)">add ${streamFilter === 'ALL' ? 'ib' : streamFilter.toLowerCase()}: …</span></div>`;
+  const ping = pingList().slice(0, 6).map(p => `<div class="r"><div class="m"><div class="t">${esc(p.name)}</div><div class="s">${esc(p.myNextStep || p.firm || '')}</div></div><span class="tag">${esc(p.firm ? p.firm.split(' (')[0] : '')}</span>${due(p.followUp)}</div>`).join('') || '<div class="empty">Nobody to ping today.</div>';
+  const apply = toApply().slice(0, 6).map(a => `<div class="r"><div class="m"><div class="t">${esc(a.firm)}</div><div class="s">${esc(a.role)}</div></div>${a.deadline ? due(a.deadline) : '<span class="due">ROLLING</span>'}${a.link ? `<a class="btn" href="${esc(a.link)}" target="_blank" rel="noopener">OPEN</a>` : ''}</div>`).join('');
+  const waitingTxt = a => a.nextAction && /done/i.test(a.nextAction);
+  const play = inPlay().map(a => `<div class="r"><div class="m"><div class="t">${esc(a.firm)}</div><div class="s">${esc(a.role)}</div></div><span class="st ${waitingTxt(a) ? 'b' : ''}">${waitingTxt(a) ? 'WAITING' : a.status === 'HireVue / online test' ? 'HIREVUE' : esc(a.status.toUpperCase())}</span></div>`).join('') || '<div class="empty">Nothing in play.</div>';
   $('today').innerHTML = `
-    <p class="hello">${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'}, Mikaella</p>
-    <div class="sub">${list.length ? `${list.length} moves on your plate${late ? `, ${late} late` : ''}. Start at the top.` : 'Nothing urgent. Good moment to reach out to someone new.'}</div>
-    <h2>Your next moves<span class="n">${Math.min(5, list.length)}${list.length > 5 ? ' of ' + list.length : ''}</span></h2>
-    ${top.map(a => `<div class="row" data-id="${a.id}">
-        <input type="checkbox" aria-label="Done">
-        <div class="main"><div class="t">${esc(a.action)}</div><div class="s">${esc(a.who || '')}</div></div>
-        ${when(a.due)}
-        <button class="mini" data-do="snooze" title="Push one week">+1w</button>
-        <button class="mini" data-do="drop" title="Not relevant any more">✕</button>
-      </div>`).join('') || '<div class="empty">All clear 🎉</div>'}
-    ${list.length > 5 ? `<button class="more" id="moreToday">${showAllToday ? 'Show top 5 only' : `Show ${list.length - 5} more`}</button>` : ''}
-    ${live.length ? `<h2>Applications in play<span class="n">${live.length}</span></h2>
-      ${live.map(a => `<div class="row"><div class="main"><div class="t">${esc(a.firm)}</div><div class="s">${esc(a.role)}</div></div><span class="pill ok">${esc(a.status === 'HireVue / online test' ? (a.nextAction && /done/i.test(a.nextAction) ? 'Waiting' : 'HireVue to do') : a.status)}</span></div>`).join('')}` : ''}
-    ${replies.length ? `<h2>Waiting on a reply</h2>${replies.map(p => `<div class="row"><div class="main"><div class="t">${esc(p.name)}</div><div class="s">${esc(p.firm || '')}</div></div><span class="pill">nudge?</span></div>`).join('')}` : ''}
-    <h2>Parked<span class="n">${waiting.length}</span></h2>
-    <div class="sub">${waiting.length ? waiting.slice(0, 4).map(a => esc((a.who || a.action).split(/[:(,]/)[0])).join(' · ') + (waiting.length > 4 ? ' …' : '') : 'Nothing parked.'}</div>`;
-  if ($('moreToday')) $('moreToday').onclick = () => { showAllToday = !showAllToday; renderToday(); };
+    <div class="chips">${['ALL', 'REC', 'IB', 'SAR'].map(s => `<button class="chip ${s === streamFilter ? 'on' : ''}" data-s="${s}">${s === 'ALL' ? 'ALL' : STREAMS[s].toUpperCase()} ${moveList(s).length}</button>`).join('')}</div>
+    <div class="grid">
+      ${pane('MOVES · NEXT 3 DAYS', `${shown.length}/${acts.length}`, moves + (acts.length > 7 ? `<button class="more" id="more">${showAll ? '‹ TOP 7' : `+${acts.length - 7} MORE ›`}</button>` : ''))}
+      ${pane('PING · PEOPLE TO MESSAGE', pingList().length, ping)}
+      ${pane('APPLY · OPEN ROLES', `${toApply().length} · by deadline`, apply)}
+      ${pane('IN PLAY', inPlay().length, play)}
+    </div>
+    <div style="margin-top:12px">${pane('PARKED', parked().length, `<div class="r"><div class="m"><div class="s">${parked().map(a => esc((a.who || a.action).split(/[:(,—]/)[0].trim())).join(' · ') || '—'}</div></div></div>`)}</div>`;
+  if ($('more')) $('more').onclick = () => { showAll = !showAll; renderToday(); };
 }
 $('today').addEventListener('click', e => {
-  const row = e.target.closest('.row[data-id]'); if (!row) return;
-  const a = state.actions.find(x => x.id === row.dataset.id); if (!a) return;
-  if (e.target.matches('input')) { a.done = true; a.status = 'Done'; }
-  else if (e.target.dataset.do === 'snooze') a.due = offset(7);
-  else if (e.target.dataset.do === 'drop') { a.done = true; a.status = 'Dropped'; }
+  const c = e.target.closest('.chip'); if (c) { streamFilter = c.dataset.s; showAll = false; renderToday(); return; }
+  const row = e.target.closest('[data-a]'); if (!row) return;
+  const a = state.actions.find(x => x.id === row.dataset.a); if (!a) return;
+  if (e.target.matches('.chk')) { a.done = true; a.status = 'Done'; toast('DONE ✓'); }
+  else if (e.target.dataset.do === 'snooze') { a.due = offset(7); toast('+1 WEEK'); }
+  else if (e.target.dataset.do === 'drop') { a.done = true; a.status = 'Dropped'; toast('DROPPED'); }
   else return;
-  save(); renderToday();
+  save();
 });
 
-// ---------- People: 4 simple buckets ----------
+// ---------- 2 PEOPLE ----------
 const BUCKETS = [
-  ['Reach out', p => ['To contact', 'Met in person'].includes(p.stage)],
-  ['In conversation', p => ['Messaged', 'Replied', 'Intro offered', 'Chat booked'].includes(p.stage)],
-  ['Keep warm', p => ['Chat done', 'Thanked', 'Referral asked', 'Referred'].includes(p.stage)],
-  ['Gone quiet', p => p.stage === 'Gone quiet'],
+  ['REACH OUT', p => ['To contact', 'Met in person'].includes(p.stage)],
+  ['IN CONVO', p => ['Messaged', 'Replied', 'Intro offered', 'Chat booked'].includes(p.stage)],
+  ['KEEP WARM', p => ['Chat done', 'Thanked', 'Referral asked', 'Referred'].includes(p.stage)],
+  ['QUIET', p => p.stage === 'Gone quiet'],
 ];
-let bucket = 'Reach out', q = '', openPerson = null;
+let bucket = 'IN CONVO', q = '', openP = null;
+function personRow(p) {
+  const chat = state.chats.find(c => c.person === p.name);
+  return `<div class="r click ${openP === p.id ? 'open' : ''}" data-p="${p.id}">
+    <span class="tag">${esc(p.myPriority || '·')}</span>
+    <div class="m"><div class="t">${esc(p.name)}</div><div class="s">${esc([p.role, p.firm].filter(Boolean).join(' · '))}</div>
+    ${openP === p.id ? `<div class="detail"><b>NEXT</b> ${esc(p.myNextStep || '—')}<br>${p.insight ? `<b>WHY</b> ${esc(p.insight)}<br>` : ''}<b>STAGE</b> ${esc(p.stage || '')}${p.lastContact ? ` · LAST ${short(p.lastContact)}` : ''}${p.connection ? ` · VIA ${esc(p.connection)}` : ''}${chat ? `<br><b>CHAT</b> ${esc((chat.summary || '').slice(0, 240))}…` : ''}</div>` : ''}</div>
+    <span class="tag">${esc(p.track || '')}</span>${due(p.followUp)}</div>`;
+}
 function renderPeople() {
-  const counts = BUCKETS.map(([n, f]) => [n, state.people.filter(f).length]);
   const fn = BUCKETS.find(b => b[0] === bucket)[1];
-  const list = state.people
-    .filter(p => q ? (p.name + ' ' + (p.firm || '') + ' ' + (p.role || '')).toLowerCase().includes(q) : fn(p))
-    .sort((x, y) => rank(x) - rank(y) || (x.followUp || '9').localeCompare(y.followUp || '9'));
+  const list = state.people.filter(p => q ? [p.name, p.firm, p.role, p.track, p.connection].join(' ').toLowerCase().includes(q) : fn(p))
+    .sort((x, y) => rank(x) - rank(y) || (x.followUp || '9999').localeCompare(y.followUp || '9999'));
   $('people').innerHTML = `
-    <input type="search" id="pq" placeholder="Search everyone (name, firm, role)" value="${esc(q)}">
-    <div class="lane">${counts.map(([n, c]) => `<div class="stat ${!q && n === bucket ? 'on' : ''}" data-b="${n}"><b>${c}</b><span>${n}</span></div>`).join('')}</div>
-    <h2>${q ? 'Search results' : esc(bucket)}<span class="n">${list.length}</span></h2>
-    ${list.map(p => `<div class="row" data-p="${p.id}" style="cursor:pointer;flex-wrap:wrap">
-        <div class="main"><div class="t">${esc(p.name)} ${p.myPriority ? `<span class="pill">${esc(p.myPriority)}</span>` : ''}</div>
-        <div class="s">${esc([p.role, p.firm].filter(Boolean).join(' · '))}</div>
-        ${openPerson === p.id ? `<div class="detail"><b>Next:</b> ${esc(p.myNextStep || '—')}<br>${p.insight ? '<b>Why:</b> ' + esc(p.insight) + '<br>' : ''}<b>Stage:</b> ${esc(p.stage || '')}${p.lastContact ? ' · last contact ' + nice(p.lastContact) : ''}</div>` : ''}</div>
-        ${when(p.followUp)}
-      </div>`).join('') || '<div class="empty">Nobody here.</div>'}`;
-  const pq = $('pq'); pq.oninput = () => { q = pq.value.trim().toLowerCase(); renderPeople(); const el = $('pq'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); };
+    <div class="boxes">${BUCKETS.map(([n, f]) => `<div class="${!q && n === bucket ? 'on' : ''}" data-b="${n}"><b>${state.people.filter(f).length}</b><span>${n}</span></div>`).join('')}</div>
+    ${pane(q ? `SEARCH “${esc(q.toUpperCase())}”` : bucket, list.length, list.map(personRow).join('') || '<div class="empty">Nobody here.</div>')}`;
 }
 $('people').addEventListener('click', e => {
-  const s = e.target.closest('.stat'); if (s) { bucket = s.dataset.b; q = ''; renderPeople(); return; }
-  const r = e.target.closest('[data-p]'); if (r) { openPerson = openPerson === r.dataset.p ? null : r.dataset.p; renderPeople(); }
+  const b = e.target.closest('[data-b]'); if (b) { bucket = b.dataset.b; q = ''; renderPeople(); return; }
+  const r = e.target.closest('[data-p]'); if (r) { openP = openP === r.dataset.p ? null : r.dataset.p; renderPeople(); }
 });
 
-// ---------- Pipeline: applications as 4 stages, details folded ----------
+// ---------- 3 FIRMS ----------
+let firmCat = 'ALL', openF = null;
+function renderFirms() {
+  const cats = ['ALL', ...new Set(state.firms.map(f => f.category).filter(Boolean))];
+  const list = state.firms.filter(f => firmCat === 'ALL' || f.category === firmCat)
+    .map(f => ({ f, c: contactsAt(f.name), a: appsAt(f.name) }))
+    .sort((x, y) => (y.a.length + y.c.length) - (x.a.length + x.c.length) || x.f.name.localeCompare(y.f.name));
+  $('firms').innerHTML = `
+    <div class="chips">${cats.map(c => `<button class="chip ${c === firmCat ? 'on' : ''}" data-c="${esc(c)}">${esc(c.toUpperCase())}</button>`).join('')}</div>
+    ${pane('TARGET FIRMS', `${list.length} · by people + roles`, list.map(({ f, c, a }) => `
+      <div class="r click ${openF === f.id ? 'open' : ''}" data-f="${f.id}">
+        <div class="m"><div class="t">${esc(f.name)}</div><div class="s">${esc(f.category || '')}${f.cities ? ' · ' + esc(f.cities) : ''}</div>
+        ${openF === f.id ? `<div class="detail">${f.focus ? `<b>FOCUS</b> ${esc(f.focus)}<br>` : ''}<b>PEOPLE</b> ${c.map(p => esc(p.name) + ' (' + esc(p.stage || '') + ')').join(', ') || 'none yet: find one'}<br><b>ROLES</b> ${a.map(x => esc(x.role) + ' [' + esc(x.status) + ']').join('; ') || 'none'}${f.action ? `<br><b>NEXT</b> ${esc(f.action)}` : ''}</div>` : ''}</div>
+        <span class="st ${c.length ? 'g' : 'r'}">${c.length} PPL</span><span class="st b">${a.length} ROLES</span></div>`).join(''))}`;
+}
+$('firms').addEventListener('click', e => {
+  const c = e.target.closest('[data-c]'); if (c) { firmCat = c.dataset.c; renderFirms(); return; }
+  const r = e.target.closest('[data-f]'); if (r) { openF = openF === r.dataset.f ? null : r.dataset.f; renderFirms(); }
+});
+
+// ---------- 4 PIPELINE ----------
 const STAGES = [
-  ['To apply', a => a.status === 'To apply'],
-  ['Applied', a => a.status === 'Applied'],
-  ['In process', a => ['HireVue / online test', 'Interview', 'Final round', 'Offer'].includes(a.status)],
-  ['Closed', a => a.status === 'Rejected'],
+  ['TO APPLY', a => a.status === 'To apply'], ['APPLIED', a => a.status === 'Applied'],
+  ['IN PROCESS', a => ['HireVue / online test', 'Final round', 'Offer'].includes(a.status)], ['CLOSED', a => ['Rejected', 'Withdrawn'].includes(a.status)],
 ];
-let stage = 'In process';
+let stage = 'IN PROCESS';
 function renderPipeline() {
   const fn = STAGES.find(s => s[0] === stage)[1];
-  const list = state.apps.filter(fn).sort((x, y) => (x.deadline || '9').localeCompare(y.deadline || '9') || x.firm.localeCompare(y.firm));
+  const list = state.apps.filter(fn).sort((x, y) => (x.deadline || '9999').localeCompare(y.deadline || '9999') || x.firm.localeCompare(y.firm));
+  const ORDER = ['Idea', 'Asked for intro', 'Intro made', 'Connected', 'Parked'];
+  const paths = [...(state.paths || [])].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
   $('pipeline').innerHTML = `
-    <div class="lane">${STAGES.map(([n, f]) => `<div class="stat ${n === stage ? 'on' : ''}" data-s="${n}"><b>${state.apps.filter(f).length}</b><span>${n}</span></div>`).join('')}</div>
-    <h2>${esc(stage)}<span class="n">${list.length}</span></h2>
-    ${list.map(a => `<div class="row"><div class="main"><div class="t">${esc(a.firm)}</div><div class="s">${esc(a.role)}${a.nextAction ? ' · ' + esc(a.nextAction) : ''}</div></div>
-      ${a.deadline ? when(a.deadline) : ''}${a.link ? `<a class="mini" href="${esc(a.link)}" target="_blank" rel="noopener">Open</a>` : ''}</div>`).join('') || '<div class="empty">Nothing here.</div>'}`;
+    <div class="boxes">${STAGES.map(([n, f]) => `<div class="${n === stage ? 'on' : ''}" data-s="${n}"><b>${state.apps.filter(f).length}</b><span>${n}</span></div>`).join('')}</div>
+    <div class="grid">
+      ${pane('APPLICATIONS · ' + stage, list.length, list.map(a => `<div class="r"><div class="m"><div class="t">${esc(a.firm)}</div><div class="s">${esc(a.role)}${a.nextAction ? ' · ' + esc(a.nextAction) : ''}</div></div>${a.deadline ? due(a.deadline) : ''}${a.link ? `<a class="btn" href="${esc(a.link)}" target="_blank" rel="noopener">OPEN</a>` : ''}</div>`).join('') || '<div class="empty">Nothing here.</div>')}
+      ${pane('PATHS TO GOAL · WHO → VIA → TARGET', paths.length, paths.map(p => `<div class="r"><div class="m"><div class="t path"><b>${esc(p.from)}</b> <i>→</i> ${esc(p.via || '')} <i>→</i> <b>${esc(p.target)}</b></div><div class="s">${esc(p.next || p.why || '')}</div></div><span class="st ${p.status === 'Connected' ? 'g' : p.status === 'Parked' ? 'r' : ''}">${esc((p.status || '').toUpperCase())}</span></div>`).join('') || '<div class="empty">No paths yet.</div>')}
+    </div>`;
 }
-$('pipeline').addEventListener('click', e => { const s = e.target.closest('.stat'); if (s) { stage = s.dataset.s; renderPipeline(); } });
+$('pipeline').addEventListener('click', e => { const s = e.target.closest('[data-s]'); if (s) { stage = s.dataset.s; renderPipeline(); } });
 
-// ---------- Tabs, backup, start ----------
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  ['today', 'people', 'pipeline'].forEach(t => $(t).hidden = t !== b.dataset.tab);
+// ---------- 5 EVENTS ----------
+const SOURCES = [
+  ['INSEAD alumni events', 'https://www.insead.edu/alumni'], ['Eventbrite · Paris trading', 'https://www.eventbrite.com/d/france--paris/trading/'],
+  ['Luma · discover', 'https://lu.ma/discover'], ['Meetup · algo trading', 'https://www.meetup.com/find/?keywords=algorithmic%20trading'],
+  ['Optiver events', 'https://www.optiver.com/join-us/events/'], ['Jane Street programs', 'https://www.janestreet.com/join-jane-street/programs-and-events/'],
+];
+function renderEvents() {
+  const ev = state.events || [];
+  const past = ev.filter(e => /attended/i.test(e.status || '') || (e.date && days(e.date) < 0)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const up = ev.filter(e => !past.includes(e) && e.date && /going|booked|registered|confirmed/i.test(e.status || '')).sort((a, b) => a.date.localeCompare(b.date));
+  const sugg = ev.filter(e => !past.includes(e) && !up.includes(e)).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+  const row = e => `<div class="r"><div class="m"><div class="t">${esc(e.name)}</div><div class="s">${esc([e.where, e.met ? 'Met: ' + e.met : e.takeaways].filter(Boolean).join(' · '))}</div></div>${e.date ? `<span class="due">${short(e.date)}</span>` : ''}<span class="tag">${esc(e.status || '')}</span></div>`;
+  $('events').innerHTML = `<div class="grid">
+    ${pane('UPCOMING · GOING', up.length, up.map(row).join('') || '<div class="empty">Nothing booked yet.</div>')}
+    ${pane('SHOULD I GO? · SUGGESTED', sugg.length, sugg.map(row).join('') || '<div class="empty">The Monday radar adds suggestions here.</div>')}
+    ${pane('ATTENDED', past.length, past.map(row).join('') || '<div class="empty">None yet.</div>')}
+    ${pane('WHERE TO LOOK', '', SOURCES.map(([n, u]) => `<div class="r"><div class="m"><a href="${u}" target="_blank" rel="noopener">${esc(n)} ›</a></div></div>`).join(''))}
+  </div>`;
+}
+
+// ---------- command line ----------
+function runCmd(raw) {
+  const s = raw.trim(); if (!s) return;
+  let m = s.match(/^add\s+(rec|ib|sar|sardine|club)?\s*:?\s*(.+)$/i);
+  if (m) {
+    const k = (m[1] || 'rec').toLowerCase(), stream = k.startsWith('ib') || k === 'club' ? 'IB Club' : k.startsWith('sar') ? 'Sardine' : 'Recruiting';
+    let text = m[2], d = offset(2);
+    const w = text.match(/\s+(today|tmrw|tomorrow|mon|tue|wed|thu|fri|sat|sun)$/i);
+    if (w) {
+      text = text.slice(0, w.index); const t = w[1].toLowerCase();
+      if (t === 'today') d = offset(0); else if (t === 'tmrw' || t === 'tomorrow') d = offset(1);
+      else { const idx = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(t); const n = (idx - today().getDay() + 7) % 7; d = offset(n || 7); }
+    }
+    state.actions.push({ id: uid(), action: text, who: '', why: '', due: d, status: 'To do', done: false, priority: 'A', section: 'This week', stream });
+    save(); toast('ADDED · ' + stream.toUpperCase()); return;
+  }
+  m = s.match(/^(find|f)\s+(.+)$/i);
+  if (m) { q = m[2].toLowerCase(); show('people'); renderPeople(); return; }
+  const n = { '1': 'today', '2': 'people', '3': 'firms', '4': 'pipeline', '5': 'events' }[s];
+  if (n) { show(n); return; }
+  toast('TRY: add ib: … · find … · 1-5');
+}
+$('cmd').addEventListener('keydown', e => { if (e.key === 'Enter') { runCmd(e.target.value); e.target.value = ''; } });
+function show(tab) {
+  document.querySelectorAll('#keys button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  ['today', 'people', 'firms', 'pipeline', 'events'].forEach(t => $(t).hidden = t !== tab);
+}
+document.querySelectorAll('#keys button').forEach(b => b.onclick = () => show(b.dataset.tab));
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (['1', '2', '3', '4', '5'].includes(e.key)) runCmd(e.key);
+  if (e.key === '/') { e.preventDefault(); $('cmd').focus(); }
 });
 $('backup').onclick = async () => {
-  try {
-    const r = await fetch('backup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) });
-    if (!r.ok) throw 0;
-  } catch (e) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' }));
-    a.download = 'trading-compass-backup-' + iso(today()) + '.json'; a.click();
-  }
-  localStorage.setItem(KEY + '.backup', new Date().toISOString()); showSaved();
+  try { const r = await fetch('backup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) }); if (!r.ok) throw 0; }
+  catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' })); a.download = 'trading-compass-backup-' + iso(today()) + '.json'; a.click(); }
+  localStorage.setItem(KEY + '.backup', new Date().toISOString()); renderTick(); toast('BACKED UP');
 };
+function renderAll() { renderTick(); renderToday(); renderPeople(); renderFirms(); renderPipeline(); renderEvents(); }
+const tickClock = () => { $('clock').textContent = new Date().toLocaleString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }).toUpperCase(); };
+tickClock(); setInterval(tickClock, 15000);
 (async function start() {
-  $('date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
-  if (!state || !Array.isArray(state.apps)) { $('today').innerHTML = '<div class="empty">No data yet. Open the <a href="index.html">full app</a> once first.</div>'; return; }
-  try { const r = await fetch('updates.json', { cache: 'no-store' }); if (r.ok && applyUpdates(await r.json())) save(); } catch (e) { /* offline */ }
-  renderToday(); renderPeople(); renderPipeline(); showSaved();
+  if (!state || !Array.isArray(state.apps)) { $('today').innerHTML = '<div class="empty">NO DATA. Open the <a href="index.html">full app</a> once first.</div>'; return; }
+  try { const r = await fetch('updates.json', { cache: 'no-store' }); if (r.ok && applyUpdates(await r.json())) localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* offline */ }
+  renderAll();
 })();
 </script>
 </body>
