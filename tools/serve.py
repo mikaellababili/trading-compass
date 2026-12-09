@@ -67,5 +67,5 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 if __name__ == '__main__':
     handler = functools.partial(Handler, directory=str(APP))
     with http.server.ThreadingHTTPServer(('127.0.0.1', 8000), handler) as server:
-        print('Trading Compass running at http://localhost:8000/index.html')
+        print('Trading Compass running at http://localhost:8000/')
         server.serve_forever()
