@@ -74,6 +74,8 @@
   .boxes div.on { border-color: #5a4c2e; background: var(--amber-dim); } .boxes div.on b { color: var(--amber); }
   .path { color: var(--muted); } .path b { color: var(--text); font-weight: 500; } .path i { color: var(--amber); font-style: normal; }
   .backlog { margin-top: 16px; }
+  .s.tags { white-space: normal; } .s.tags .tag { margin-right: 6px; }
+  button.st { border: 0; cursor: pointer; font-family: "IBM Plex Mono", monospace; } button.st:hover { filter: brightness(1.3); }
   .backlog .pane { background: transparent; border-style: dashed; }
   .backlog h3 { color: var(--muted); cursor: pointer; }
   .foot { padding: 12px 22px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
@@ -89,7 +91,7 @@
   <button data-tab="pipeline"><b>4</b>PIPELINE</button>
   <button data-tab="events"><b>5</b>EVENTS</button>
 </div>
-<div class="cmd"><span>&gt;</span><input id="cmd" placeholder="add ib: book room for valuation workshop fri   ·   add sar: draft markets update   ·   find binance" autocomplete="off"><small>ENTER</small></div>
+<div class="cmd"><span>&gt;</span><input id="cmd" placeholder="add ib: …  ·  add sar: …  ·  tag mandela ib  ·  piece: Markets wrap  ·  club: Workshop 2027-01-14  ·  find …" autocomplete="off"><small>ENTER</small></div>
 <div class="tick" id="tick"></div>
 <main>
   <section id="today"></section>
@@ -181,6 +183,37 @@ const actRow = a => `<div class="r" data-a="${a.id}">
       <span class="tag ${streamOf(a)}">${streamOf(a)}</span>
       <div class="m"><div class="t">${esc(a.action)}</div><div class="s">${esc(a.who || '')}</div></div>
       ${due(a.due)}<button class="btn" data-do="snooze" title="+1 week">+1w</button><button class="btn" data-do="drop" title="Drop">✕</button></div>`;
+
+// ---------- IB CLUB + SARDINE views ----------
+const IB_ST = ['Idea', 'Asked', 'Confirmed', 'Done'], SAR_ST = ['Idea', 'Asked', 'Scheduled', 'Published'], PIECE_ST = ['Idea', 'Drafting', 'Sent', 'Ready', 'Published'];
+const stCls = v => /confirmed|ready|published|done/i.test(v) ? 'g' : /asked|sent|scheduled|drafting/i.test(v) ? 'b' : '';
+const cyc = (list, v) => list[(list.indexOf(v) + 1) % list.length];
+const streamActs = k => openActions().filter(a => streamOf(a) === k).sort((x, y) => (x.due || '9999').localeCompare(y.due || '9999'));
+const tagged = f => state.people.filter(p => p[f]).sort((x, y) => (f === 'ib' ? IB_ST : SAR_ST).indexOf(x[f]) - (f === 'ib' ? IB_ST : SAR_ST).indexOf(y[f]));
+const tagsOf = p => `${p.firm ? '<span class="tag REC">Recruiting</span>' : ''}${p.ib ? '<span class="tag IB">IB speaker</span>' : ''}${p.sar ? '<span class="tag SAR">Sardine interview</span>' : ''}`;
+function synergyPane() {
+  const list = state.people.filter(p => p.ib || p.sar).sort((x, y) => (!!y.ib + !!y.sar) - (!!x.ib + !!x.sar));
+  return pane('SYNERGY · ONE CONTACT, SEVERAL USES', list.length, list.map(p => `<div class="r"><div class="m"><div class="t">${esc(p.name)}</div><div class="s tags">${tagsOf(p)}</div></div></div>`).join('')
+    || '<div class="empty">Tag people from the command line: <span style="color:var(--amber)">tag mandela ib</span> or <span style="color:var(--amber)">tag daniel sar</span></div>');
+}
+const personPipe = (f, sts) => tagged(f).map(p => `<div class="r"><div class="m"><div class="t">${esc(p.name)}</div><div class="s">${esc([p.firm, p.role].filter(Boolean).join(' · '))}</div></div><button class="st ${stCls(p[f])} cyc" data-cyc="${f}" data-id="${p.id}" title="Click to move to the next stage">${esc(p[f].toUpperCase())}</button></div>`).join('');
+function streamView(k) {
+  const acts = streamActs(k);
+  const moves = pane('MOVES · ' + STREAMS[k].toUpperCase(), acts.length, acts.map(actRow).join('') || `<div class="empty">No ${STREAMS[k]} to-dos yet. Type <span style="color:var(--amber)">add ${k.toLowerCase()}: …</span></div>`);
+  if (k === 'IB') {
+    const cal = (state.events || []).filter(e => e.stream === 'IB Club' && !(e.date && days(e.date) < 0)).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+    return `<div class="grid">${moves}
+      ${pane('SPEAKER PIPELINE · FROM YOUR NETWORK', tagged('ib').length + ' · click a stage to move it', personPipe('ib', IB_ST) || '<div class="empty">No speakers yet. Type <span style="color:var(--amber)">tag mandela ib</span></div>')}
+      ${pane('CLUB CALENDAR', cal.length, cal.map(e => `<div class="r"><div class="m"><div class="t">${esc(e.name)}</div><div class="s">${esc(e.where || '')}</div></div>${e.date ? due(e.date) : ''}</div>`).join('') || '<div class="empty">No sessions yet. Type <span style="color:var(--amber)">club: Valuation workshop #1 2027-01-14</span></div>')}
+      ${synergyPane()}</div>`;
+  }
+  const pieces = (state.pieces || []).filter(x => x.status !== 'Published');
+  const issue = pieces.map(x => x.issue).filter(Boolean).sort()[0];
+  return `<div class="grid">${moves}
+    ${pane('NEXT ISSUE', issue ? short(issue) : 'click a stage to move it', pieces.map(x => `<div class="r"><div class="m"><div class="t">${esc(x.title)}</div><div class="s">${esc(x.who || '')}</div></div><button class="st ${stCls(x.status)} cyc" data-cyc="piece" data-id="${x.id}">${esc(x.status.toUpperCase())}</button></div>`).join('') || '<div class="empty">No pieces yet. Type <span style="color:var(--amber)">piece: Markets wrap</span></div>')}
+    ${pane('INTERVIEW PIPELINE · FROM YOUR NETWORK', tagged('sar').length + ' · click a stage to move it', personPipe('sar', SAR_ST) || '<div class="empty">No interviews yet. Type <span style="color:var(--amber)">tag daniel sar</span></div>')}
+    ${synergyPane()}</div>`;
+}
 function renderToday() {
   const acts = moveList(streamFilter).sort((x, y) => rank(x) - rank(y) || x.due.localeCompare(y.due));
   const shown = showAll ? acts : acts.slice(0, 7);
@@ -191,8 +224,10 @@ function renderToday() {
   const apply = toApply().filter(a => !a.deadline || days(a.deadline) >= 0).slice(0, 6).map(a => `<div class="r"><div class="m"><div class="t">${esc(a.firm)}</div><div class="s">${esc(a.role)}</div></div>${a.deadline ? due(a.deadline) : '<span class="due">rolling</span>'}${a.link ? `<a class="btn" href="${esc(a.link)}" target="_blank" rel="noopener">open</a>` : ''}</div>`).join('');
   const waitingTxt = a => a.nextAction && /done/i.test(a.nextAction);
   const play = inPlay().map(a => `<div class="r"><div class="m"><div class="t">${esc(a.firm)}</div><div class="s">${esc(a.role)}</div></div><span class="st ${waitingTxt(a) ? 'b' : ''}">${waitingTxt(a) ? 'WAITING' : a.status === 'HireVue / online test' ? 'HIREVUE' : esc(a.status.toUpperCase())}</span></div>`).join('') || '<div class="empty">Nothing in play.</div>';
+  const chips = `<div class="chips">${['ALL', 'REC', 'IB', 'SAR'].map(s => `<button class="chip ${s === streamFilter ? 'on' : ''}" data-s="${s}">${s === 'ALL' ? 'ALL' : STREAMS[s].toUpperCase()} ${s === 'IB' || s === 'SAR' ? streamActs(s).length : moveList(s).length}</button>`).join('')}</div>`;
+  if (streamFilter === 'IB' || streamFilter === 'SAR') { $('today').innerHTML = chips + streamView(streamFilter); return; }
   $('today').innerHTML = `
-    <div class="chips">${['ALL', 'REC', 'IB', 'SAR'].map(s => `<button class="chip ${s === streamFilter ? 'on' : ''}" data-s="${s}">${s === 'ALL' ? 'ALL' : STREAMS[s].toUpperCase()} ${moveList(s).length}</button>`).join('')}</div>
+    ${chips}
     <div class="grid">
       ${pane('MOVES · TODAY → +3 DAYS', `${shown.length}/${acts.length}`, moves + (acts.length > 7 ? `<button class="more" id="more">${showAll ? '‹ top 7' : `+${acts.length - 7} more ›`}</button>` : ''))}
       ${pane('PING · PEOPLE TO MESSAGE', pingList().length, ping)}
@@ -206,6 +241,13 @@ function renderToday() {
 }
 $('today').addEventListener('click', e => {
   const c = e.target.closest('.chip'); if (c) { streamFilter = c.dataset.s; showAll = false; renderToday(); return; }
+  const y = e.target.closest('.cyc');
+  if (y) {
+    const f = y.dataset.cyc;
+    if (f === 'piece') { const x = state.pieces.find(z => z.id === y.dataset.id); if (x) { x.status = cyc(PIECE_ST, x.status); toast(x.status.toUpperCase()); } }
+    else { const p = state.people.find(z => z.id === y.dataset.id); if (p) { p[f] = cyc(f === 'ib' ? IB_ST : SAR_ST, p[f]); toast(p.name.split(' ')[0].toUpperCase() + ' · ' + p[f].toUpperCase()); } }
+    save(); return;
+  }
   const row = e.target.closest('[data-a]'); if (!row) return;
   const a = state.actions.find(x => x.id === row.dataset.a); if (!a) return;
   if (e.target.matches('.chk')) { a.done = true; a.status = 'Done'; toast('DONE ✓'); }
@@ -229,7 +271,7 @@ function personRow(p) {
     <span class="tag">${esc(p.myPriority || '·')}</span>
     <div class="m"><div class="t">${esc(p.name)}</div><div class="s">${esc([p.role, p.firm].filter(Boolean).join(' · '))}</div>
     ${openP === p.id ? `<div class="detail"><b>NEXT</b> ${esc(p.myNextStep || '—')}<br>${p.insight ? `<b>WHY</b> ${esc(p.insight)}<br>` : ''}<b>STAGE</b> ${esc(p.stage || '')}${p.lastContact ? ` · LAST ${short(p.lastContact)}` : ''}${p.connection ? ` · VIA ${esc(p.connection)}` : ''}${chat ? `<br><b>CHAT</b> ${esc((chat.summary || '').slice(0, 240))}…` : ''}</div>` : ''}</div>
-    <span class="tag">${esc(p.track || '')}</span>${due(p.followUp)}</div>`;
+    ${p.ib ? '<span class="tag IB">IB</span>' : ''}${p.sar ? '<span class="tag SAR">SAR</span>' : ''}<span class="tag">${esc(p.track || '')}</span>${due(p.followUp)}</div>`;
 }
 function renderPeople() {
   const fn = BUCKETS.find(b => b[0] === bucket)[1];
@@ -320,11 +362,23 @@ function runCmd(raw) {
     state.actions.push({ id: uid(), action: text, who: '', why: '', due: d, status: 'To do', done: false, priority: 'A', section: 'This week', stream });
     save(); toast('ADDED · ' + stream.toUpperCase()); return;
   }
+  m = s.match(/^(un)?tag\s+(.+?)\s+(ib|sar)$/i);
+  if (m) {
+    const nm = m[2].toLowerCase(), f = m[3].toLowerCase();
+    const p = state.people.find(x => x.name.toLowerCase().startsWith(nm)) || state.people.find(x => x.name.toLowerCase().includes(nm));
+    if (!p) { toast('NO PERSON “' + m[2].toUpperCase() + '”'); return; }
+    if (m[1]) delete p[f]; else p[f] = p[f] || 'Idea';
+    streamFilter = f.toUpperCase(); show('today'); save(); toast((m[1] ? 'UNTAGGED ' : 'TAGGED ') + p.name.toUpperCase()); return;
+  }
+  m = s.match(/^piece\s*:?\s*(.+?)(?:\s+@\s*(.+))?$/i);
+  if (m) { state.pieces = state.pieces || []; state.pieces.push({ id: uid(), title: m[1], who: m[2] || 'You', status: 'Idea', issue: '' }); streamFilter = 'SAR'; show('today'); save(); toast('PIECE ADDED'); return; }
+  m = s.match(/^club\s*:?\s*(.+?)(?:\s+(\d{4}-\d{2}-\d{2}))?$/i);
+  if (m) { state.events = state.events || []; state.events.push({ id: uid(), name: m[1], date: m[2] || '', where: '', status: 'Going', stream: 'IB Club' }); streamFilter = 'IB'; show('today'); save(); toast('CLUB SESSION ADDED'); return; }
   m = s.match(/^(find|f)\s+(.+)$/i);
   if (m) { q = m[2].toLowerCase(); show('people'); renderPeople(); return; }
   const n = { '1': 'today', '2': 'people', '3': 'firms', '4': 'pipeline', '5': 'events' }[s];
   if (n) { show(n); return; }
-  toast('TRY: add ib: … · find … · 1-5');
+  toast('TRY: add ib: … · tag mandela ib · piece: … · club: … · find …');
 }
 $('cmd').addEventListener('keydown', e => { if (e.key === 'Enter') { runCmd(e.target.value); e.target.value = ''; } });
 function show(tab) {
@@ -348,6 +402,7 @@ tickClock(); setInterval(tickClock, 15000);
 (async function start() {
   try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
   if (!state || !Array.isArray(state.apps)) { $('today').innerHTML = '<div class="empty">No data yet. Open the <a href="full.html">full app</a> once first.</div>'; return; }
+  state.pieces = state.pieces || [];
   try { const r = await fetch('updates.json', { cache: 'no-store' }); if (r.ok && applyUpdates(await r.json())) localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* offline */ }
   renderAll();
 })();
