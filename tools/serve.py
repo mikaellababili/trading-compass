@@ -13,8 +13,8 @@ import http.server
 import json
 from pathlib import Path
 
-APP = Path('/Users/MikaellaBabili1/ai-workshop/projects/trading-compass')
-BACKUPS = Path('/Users/MikaellaBabili1/ai-workshop/backups/trading-compass')
+APP = Path(__file__).resolve().parents[1]  # the trading-compass folder, wherever it lives
+BACKUPS = APP.parents[1] / 'backups' / 'trading-compass'  # sibling 'backups' folder next to 'projects'
 MAX_BYTES = 5 * 1024 * 1024  # a backup is a few hundred KB; refuse anything huge
 
 
