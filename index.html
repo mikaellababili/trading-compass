@@ -44,8 +44,11 @@
   .r { display: flex; gap: 12px; align-items: center; padding: 9px 16px; border-top: 1px solid #1c222b; }
   .r:hover { background: var(--panel2); }
   .r .m { flex: 1; min-width: 0; }
-  .r .m .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .r .m .s { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .r { align-items: flex-start; }
+  .r > .tag, .r > .st, .r > .due, .r > .btn { margin-top: 3px; }
+  .r .m .t { line-height: 1.45; word-break: break-word; }
+  .r .m .s { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .r.open .m .s { white-space: normal; }
   .r.open .m .t, .r.open .m .s { white-space: normal; }
   .click { cursor: pointer; }
   .tag { font-size: 10.5px; padding: 1px 7px; border-radius: 4px; background: #1d232c; color: var(--muted); white-space: nowrap; letter-spacing: .04em; }
@@ -79,7 +82,38 @@
   .backlog .pane { background: transparent; border-style: dashed; }
   .backlog h3 { color: var(--muted); cursor: pointer; }
   .foot { padding: 12px 22px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-  .toast { position: fixed; bottom: 18px; right: 18px; background: var(--panel2); border: 1px solid #5a4c2e; color: var(--amber); padding: 7px 14px; border-radius: 8px; font-size: 12px; }
+  .toast { position: fixed; bottom: 18px; right: 18px; background: var(--panel2); border: 1px solid #5a4c2e; color: var(--amber); padding: 8px 10px 8px 14px; border-radius: 8px; font-size: 12px; display: flex; align-items: center; gap: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.35); z-index: 10; }
+  .toast button { border: 1px solid var(--amber); background: var(--amber-dim); color: var(--amber); border-radius: 5px; padding: 2px 10px; cursor: pointer; font: 500 11.5px "IBM Plex Mono", monospace; letter-spacing: .06em; }
+  .toast button:hover { background: var(--amber); color: var(--bg); }
+  /* ---- move cards (to-dos) ---- */
+  .mv { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px 12px 13px; border-top: 1px solid #1c222b; border-left: 3px solid transparent; }
+  .mv:hover { background: var(--panel2); }
+  .mv.late { border-left-color: #8a5a4e; } .mv.soon { border-left-color: #8a7445; }
+  .mv .chk { margin-top: 3px; }
+  .mv .m { flex: 1; min-width: 0; }
+  .mv .t { line-height: 1.45; cursor: pointer; font-weight: 500; font-size: 14.5px; }
+  .mv .t:hover { color: #fff; }
+  .mv .more { all: unset; cursor: pointer; color: #4f5965; font: 11px "IBM Plex Mono", monospace; margin-left: 8px; }
+  .mv:hover .more, .mv.open .more { color: var(--amber); }
+  .mv .full { color: var(--text); font-size: 13px; line-height: 1.5; margin-top: 8px; }
+  .mv .meta { margin-top: 4px; }
+  .mv .meta { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 6px; align-items: center; font: 11.5px "IBM Plex Mono", monospace; }
+  .mv .who { color: var(--cyan); } .mv .who i { color: #4f5965; font-style: normal; margin-right: 5px; }
+  .mv .when { color: var(--muted); } .mv .when.late { color: var(--red); } .mv .when.soon { color: var(--amber); }
+  .mv .why { color: #9aa3ae; font-size: 12.5px; line-height: 1.45; margin-top: 6px; border-left: 2px solid #4a4130; padding-left: 10px; word-break: break-word; }
+  .mv .why b { color: var(--amber); font: 500 10.5px "IBM Plex Mono", monospace; letter-spacing: .08em; margin-right: 6px; }
+  .mv .acts { display: flex; gap: 6px; flex: none; margin-top: 1px; }
+  .mv.done .t { color: var(--muted); text-decoration: line-through; text-decoration-color: #4f5965; }
+  .grp { display: flex; justify-content: space-between; padding: 14px 16px 6px; border-top: 1px solid #1c222b; font: 500 10.5px "IBM Plex Mono", monospace; letter-spacing: .12em; color: var(--muted); }
+  .grp.late { color: var(--red); } .grp.now { color: var(--amber); }
+  .chk { appearance: none; -webkit-appearance: none; width: 17px; height: 17px; border: 1.5px solid #4f5965; border-radius: 4px; background: transparent; display: grid; place-content: center; transition: .12s; }
+  .chk:hover { border-color: var(--amber); }
+  .chk:checked { background: var(--amber); border-color: var(--amber); }
+  .chk:checked::after { content: '✓'; color: var(--bg); font: 600 11px/1 system-ui; }
+  .donepane .pane { background: transparent; border-style: dashed; }
+  .donepane h3 { color: var(--green); cursor: pointer; }
+  .st.drop { background: #2a1d1a; color: var(--red); }
+  @media (min-width: 960px) { .wide { grid-column: span 2; } }
 </style>
 </head>
 <body>
@@ -100,7 +134,7 @@
   <section id="pipeline" hidden></section>
   <section id="events" hidden></section>
 </main>
-<div class="foot"><span id="saved"></span><span><button class="btn" id="backup">back up</button> &nbsp; <a href="full.html">FULL APP ›</a></span></div>
+<div class="foot"><span id="saved"></span><span><button class="btn" id="reload" title="Reload the app (Cmd+R)">↻ refresh</button> &nbsp; <button class="btn" id="backup">back up</button> &nbsp; <a href="full.html">FULL APP ›</a></span></div>
 <div class="toast" id="toast" hidden></div>
 <script>
 const KEY = 'tradingCompass.v1';
@@ -126,7 +160,15 @@ function due(s) {
   if (n <= 6) return `<span class="due soon">${parse(s).toLocaleDateString('en-GB', { weekday: 'short' })}</span>`;
   return `<span class="due">${short(s)}</span>`;
 }
-function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 1800); }
+function toast(t, undo) {
+  const el = $('toast'); el.innerHTML = `<span>${esc(t)}</span>${undo ? '<button id="undo" title="Undo (or press Z)">UNDO</button>' : ''}`; el.hidden = false;
+  toast.undo = undo || null;
+  if (undo) $('undo').onclick = runUndo;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; toast.undo = null; }, undo ? 7000 : 1800);
+}
+function runUndo() { const u = toast.undo; if (!u) return; toast.undo = null; u(); save(); toast('UNDONE ↶'); }
+// remembers what a to-do looked like before a click, so it can be put back
+function snap(a) { const before = { done: a.done, status: a.status, due: a.due, doneAt: a.doneAt }; return () => Object.assign(a, before); }
 function save() { localStorage.setItem(KEY, JSON.stringify(state)); localStorage.setItem(KEY + '.changed', new Date().toISOString()); renderAll(); }
 function applyUpdates(list) {
   state.appliedUpdates = state.appliedUpdates || [];
@@ -178,11 +220,44 @@ let streamFilter = 'ALL', showAll = false, showBacklog = false;
 const inStream = (a, s) => s === 'ALL' || streamOf(a) === s;
 const moveList = s => openActions().filter(a => a.due && days(a.due) >= -3 && days(a.due) <= 3 && inStream(a, s));
 const backlog = s => openActions().filter(a => a.due && days(a.due) < -3 && inStream(a, s)).sort((x, y) => y.due.localeCompare(x.due));
-const actRow = a => `<div class="r" data-a="${a.id}">
-      <input type="checkbox" class="chk" title="Done">
-      <span class="tag ${streamOf(a)}">${streamOf(a)}</span>
-      <div class="m"><div class="t">${esc(a.action)}</div><div class="s">${esc(a.who || '')}</div></div>
-      ${due(a.due)}<button class="btn" data-do="snooze" title="+1 week">+1w</button><button class="btn" data-do="drop" title="Drop">✕</button></div>`;
+const linkify = s => esc(s).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\//, '').slice(0, 40)}${u.length > 48 ? '…' : ''}</a>`);
+function when(s) {
+  if (!s) return '<span class="when">no date</span>';
+  const n = days(s), wd = parse(s).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase().replace(',', '');
+  const rel = n < 0 ? `${-n}d overdue` : n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n}d`;
+  return `<span class="when ${n < 0 ? 'late' : n <= 3 ? 'soon' : ''}">◷ ${wd} · ${rel}</span>`;
+}
+let openA = null;
+// short label for a to-do: its own title, or the first few words of the full sentence
+const titleOf = a => a.title || (a.action.split(/[:(]| - | — /)[0].trim().split(/\s+/).slice(0, 7).join(' ') + (a.action.split(/\s+/).length > 7 ? '…' : ''));
+const actRow = (a, showTag = true) => {
+  const n = a.due ? days(a.due) : 99, cls = n < 0 ? 'late' : n <= 3 ? 'soon' : '';
+  return `<div class="mv ${cls} ${openA === a.id ? 'open' : ''}" data-a="${a.id}">
+      <input type="checkbox" class="chk" title="Mark done">
+      <div class="m"><div class="t" data-do="open" title="Click for details">${esc(titleOf(a))}<button class="more" data-do="open">${openA === a.id ? '▾ less' : '› more'}</button></div>
+        <div class="meta">${showTag ? `<span class="tag ${streamOf(a)}">${streamOf(a)}</span>` : ''}${a.who ? `<span class="who"><i>WITH</i>${esc(a.who)}</span>` : ''}${when(a.due)}</div>
+        ${openA === a.id ? `<div class="full">${linkify(a.action)}</div>${a.why ? `<div class="why"><b>WHY</b>${linkify(a.why)}</div>` : ''}` : ''}</div>
+      <div class="acts"><button class="btn" data-do="snooze" title="Push back one week">+1w</button><button class="btn" data-do="drop" title="Drop (you can undo)">✕</button></div></div>`;
+};
+// groups to-dos like a trade blotter: what's late, what settles this week, what's later
+function grouped(list, showTag) {
+  const sunday = 7 - (today().getDay() || 7);
+  const G = [['OVERDUE', 'late', a => a.due && days(a.due) < 0], ['THIS WEEK', 'now', a => a.due && days(a.due) >= 0 && days(a.due) <= sunday],
+    ['NEXT WEEK', '', a => a.due && days(a.due) > sunday && days(a.due) <= sunday + 7], ['LATER', '', a => a.due && days(a.due) > sunday + 7], ['NO DATE', '', a => !a.due]];
+  return G.map(([n, c, f]) => { const l = list.filter(f); return l.length ? `<div class="grp ${c}"><span>${n}</span><span>${l.length}</span></div>` + l.map(a => actRow(a, showTag)).join('') : ''; }).join('');
+}
+// recently finished, so an accidental tick is easy to spot and reverse
+let showOldDone = false;
+const doneActs = k => state.actions.filter(a => a.done && (k === 'ALL' || streamOf(a) === k));
+function donePane(k) {
+  const all = doneActs(k), recent = all.filter(a => a.doneAt).sort((x, y) => y.doneAt.localeCompare(x.doneAt)), older = all.filter(a => !a.doneAt);
+  if (!all.length) return '';
+  const row = a => `<div class="mv done" data-a="${a.id}"><input type="checkbox" class="chk" checked title="Untick to bring it back">
+      <div class="m"><div class="t">${esc(titleOf(a))}</div><div class="meta">${k === 'ALL' ? `<span class="tag ${streamOf(a)}">${streamOf(a)}</span>` : ''}${a.status === 'Dropped' ? '<span class="st drop">DROPPED</span>' : '<span class="st g">DONE</span>'}${a.doneAt ? `<span class="when">${short(a.doneAt.slice(0, 10))}</span>` : ''}${a.who ? `<span class="who"><i>WITH</i>${esc(a.who)}</span>` : ''}</div></div>
+      <div class="acts"><button class="btn" data-do="restore" title="Put back on the list">↶ restore</button></div></div>`;
+  const body = recent.slice(0, 12).map(row).join('') || '<div class="empty">Nothing ticked recently. Older items below.</div>';
+  return `<div class="donepane" style="margin-top:16px"><div class="pane"><h3 data-do="olddone"><span>✓ DONE · RECENTLY TICKED · untick to bring back</span><em>${recent.length}${older.length ? ` · ${showOldDone ? 'hide' : 'show'} ${older.length} older` : ''}</em></h3>${body}${showOldDone ? older.map(row).join('') : ''}</div></div>`;
+}
 
 // ---------- IB CLUB + SARDINE views ----------
 const IB_ST = ['Idea', 'Asked', 'Confirmed', 'Done'], SAR_ST = ['Idea', 'Asked', 'Scheduled', 'Published'], PIECE_ST = ['Idea', 'Drafting', 'Sent', 'Ready', 'Published'];
@@ -199,7 +274,7 @@ function synergyPane() {
 const personPipe = (f, sts) => tagged(f).map(p => `<div class="r"><div class="m"><div class="t">${esc(p.name)}</div><div class="s">${esc([p.firm, p.role].filter(Boolean).join(' · '))}</div></div><button class="st ${stCls(p[f])} cyc" data-cyc="${f}" data-id="${p.id}" title="Click to move to the next stage">${esc(p[f].toUpperCase())}</button></div>`).join('');
 function streamView(k) {
   const acts = streamActs(k);
-  const moves = pane('MOVES · ' + STREAMS[k].toUpperCase(), acts.length, acts.map(actRow).join('') || `<div class="empty">No ${STREAMS[k]} to-dos yet. Type <span style="color:var(--amber)">add ${k.toLowerCase()}: …</span></div>`);
+  const moves = `<div class="wide">${pane('MOVES · ' + STREAMS[k].toUpperCase(), acts.length + ' open', grouped(acts, false) || `<div class="empty">No ${STREAMS[k]} to-dos yet. Type <span style="color:var(--amber)">add ${k.toLowerCase()}: …</span></div>`)}${donePane(k)}</div>`;
   if (k === 'IB') {
     const cal = (state.events || []).filter(e => e.stream === 'IB Club' && !(e.date && days(e.date) < 0)).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
     return `<div class="grid">${moves}
@@ -217,7 +292,7 @@ function streamView(k) {
 function renderToday() {
   const acts = moveList(streamFilter).sort((x, y) => rank(x) - rank(y) || x.due.localeCompare(y.due));
   const shown = showAll ? acts : acts.slice(0, 7);
-  const moves = shown.map(actRow).join('')
+  const moves = shown.map(a => actRow(a)).join('')
     || `<div class="empty">Nothing due in the next 3 days${streamFilter !== 'ALL' ? ' for ' + STREAMS[streamFilter] : ''}. Add one in the command line: <span style="color:var(--amber)">add ${streamFilter === 'ALL' ? 'ib' : streamFilter.toLowerCase()}: …</span></div>`;
   const BL = backlog(streamFilter);
   const ping = pingList().slice(0, 6).map(p => `<div class="r"><div class="m"><div class="t">${esc(p.name)}</div><div class="s">${esc(p.myNextStep || p.firm || '')}</div></div><span class="tag">${esc(p.firm ? p.firm.split(' (')[0] : '')}</span>${due(p.followUp)}</div>`).join('') || '<div class="empty">Nobody to ping today.</div>';
@@ -229,12 +304,13 @@ function renderToday() {
   $('today').innerHTML = `
     ${chips}
     <div class="grid">
-      ${pane('MOVES · TODAY → +3 DAYS', `${shown.length}/${acts.length}`, moves + (acts.length > 7 ? `<button class="more" id="more">${showAll ? '‹ top 7' : `+${acts.length - 7} more ›`}</button>` : ''))}
+      ${`<div class="wide">` + pane('MOVES · TODAY → +3 DAYS', `${shown.length}/${acts.length}`, moves + (acts.length > 7 ? `<button class="more" id="more">${showAll ? '‹ top 7' : `+${acts.length - 7} more ›`}</button>` : '')) + '</div>'}
       ${pane('PING · PEOPLE TO MESSAGE', pingList().length, ping)}
       ${pane('APPLY · OPEN ROLES', `${toApply().length} · by deadline`, apply)}
       ${pane('IN PLAY', inPlay().length, play)}
     </div>
-    ${BL.length ? `<div class="backlog"><div class="pane"><h3 id="bl"><span>${showBacklog ? '▾' : '▸'} BACKLOG · ${BL.length} older items · review when you have 10 min</span><em>${showBacklog ? 'hide' : 'show'}</em></h3>${showBacklog ? BL.map(actRow).join('') : ''}</div></div>` : ''}
+    ${BL.length ? `<div class="backlog"><div class="pane"><h3 id="bl"><span>${showBacklog ? '▾' : '▸'} BACKLOG · ${BL.length} older items · review when you have 10 min</span><em>${showBacklog ? 'hide' : 'show'}</em></h3>${showBacklog ? BL.map(a => actRow(a)).join('') : ''}</div></div>` : ''}
+    ${donePane(streamFilter)}
     <div style="margin-top:16px">${pane('PARKED', parked().length, `<div class="r"><div class="m"><div class="s">${parked().map(a => esc((a.who || a.action).split(/[:(,—]/)[0].trim())).join(' · ') || '—'}</div></div></div>`)}</div>`;
   if ($('bl')) $('bl').onclick = () => { showBacklog = !showBacklog; renderToday(); };
   if ($('more')) $('more').onclick = () => { showAll = !showAll; renderToday(); };
@@ -248,11 +324,15 @@ $('today').addEventListener('click', e => {
     else { const p = state.people.find(z => z.id === y.dataset.id); if (p) { p[f] = cyc(f === 'ib' ? IB_ST : SAR_ST, p[f]); toast(p.name.split(' ')[0].toUpperCase() + ' · ' + p[f].toUpperCase()); } }
     save(); return;
   }
-  const row = e.target.closest('[data-a]'); if (!row) return;
+  if (e.target.closest('[data-do="olddone"]')) { showOldDone = !showOldDone; renderToday(); return; }
+  const row = e.target.closest('[data-a]'); if (!row || e.target.closest('a')) return;
   const a = state.actions.find(x => x.id === row.dataset.a); if (!a) return;
-  if (e.target.matches('.chk')) { a.done = true; a.status = 'Done'; toast('DONE ✓'); }
-  else if (e.target.dataset.do === 'snooze') { a.due = offset(7); toast('+1 WEEK'); }
-  else if (e.target.dataset.do === 'drop') { a.done = true; a.status = 'Dropped'; toast('DROPPED'); }
+  const d = e.target.dataset.do, undo = snap(a), name = titleOf(a);
+  if (d === 'open') { openA = openA === a.id ? null : a.id; renderToday(); return; }
+  if ((e.target.matches('.chk') && !e.target.checked) || d === 'restore') { a.done = false; a.status = 'To do'; delete a.doneAt; toast('BACK ON THE LIST ↶', undo); }
+  else if (e.target.matches('.chk')) { a.done = true; a.status = 'Done'; a.doneAt = new Date().toISOString(); toast('DONE ✓ ' + name, undo); }
+  else if (d === 'snooze') { a.due = offset(7); toast('+1 WEEK · ' + name, undo); }
+  else if (d === 'drop') { a.done = true; a.status = 'Dropped'; a.doneAt = new Date().toISOString(); toast('DROPPED · ' + name, undo); }
   else return;
   save();
 });
@@ -390,12 +470,14 @@ document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (['1', '2', '3', '4', '5'].includes(e.key)) runCmd(e.key);
   if (e.key === '/') { e.preventDefault(); $('cmd').focus(); }
+  if ((e.key === 'z' || e.key === 'Z') && toast.undo) { e.preventDefault(); runUndo(); }
 });
 $('backup').onclick = async () => {
   try { const r = await fetch('backup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) }); if (!r.ok) throw 0; }
   catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' })); a.download = 'trading-compass-backup-' + iso(today()) + '.json'; a.click(); }
   localStorage.setItem(KEY + '.backup', new Date().toISOString()); renderTick(); toast('BACKED UP');
 };
+$('reload').onclick = () => location.reload();
 function renderAll() { renderTick(); renderToday(); renderPeople(); renderFirms(); renderPipeline(); renderEvents(); }
 const tickClock = () => { $('clock').textContent = new Date().toLocaleString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); };
 tickClock(); setInterval(tickClock, 15000);
