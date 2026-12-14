@@ -44,8 +44,10 @@
   .r { display: flex; gap: 12px; align-items: center; padding: 9px 16px; border-top: 1px solid #1c222b; }
   .r:hover { background: var(--panel2); }
   .r .m { flex: 1; min-width: 0; }
-  .r .m .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .r .m .s { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .r { align-items: flex-start; }
+  .r > .tag, .r > .st, .r > .due, .r > .btn { margin-top: 3px; }
+  .r .m .t { line-height: 1.45; word-break: break-word; }
+  .r .m .s { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin-top: 2px; word-break: break-word; }
   .r.open .m .t, .r.open .m .s { white-space: normal; }
   .click { cursor: pointer; }
   .tag { font-size: 10.5px; padding: 1px 7px; border-radius: 4px; background: #1d232c; color: var(--muted); white-space: nowrap; letter-spacing: .04em; }
@@ -92,7 +94,8 @@
   .mv .meta { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 6px; align-items: center; font: 11.5px "IBM Plex Mono", monospace; }
   .mv .who { color: var(--cyan); } .mv .who i { color: #4f5965; font-style: normal; margin-right: 5px; }
   .mv .when { color: var(--muted); } .mv .when.late { color: var(--red); } .mv .when.soon { color: var(--amber); }
-  .mv .why { color: var(--muted); font-size: 12.5px; margin-top: 6px; border-left: 2px solid #4a4130; padding-left: 10px; word-break: break-word; }
+  .mv .why { color: #9aa3ae; font-size: 12.5px; line-height: 1.45; margin-top: 6px; border-left: 2px solid #4a4130; padding-left: 10px; word-break: break-word; }
+  .mv .why b { color: var(--amber); font: 500 10.5px "IBM Plex Mono", monospace; letter-spacing: .08em; margin-right: 6px; }
   .mv .acts { display: flex; gap: 6px; flex: none; margin-top: 1px; }
   .mv.done .t { color: var(--muted); text-decoration: line-through; text-decoration-color: #4f5965; }
   .grp { display: flex; justify-content: space-between; padding: 14px 16px 6px; border-top: 1px solid #1c222b; font: 500 10.5px "IBM Plex Mono", monospace; letter-spacing: .12em; color: var(--muted); }
@@ -125,7 +128,7 @@
   <section id="pipeline" hidden></section>
   <section id="events" hidden></section>
 </main>
-<div class="foot"><span id="saved"></span><span><button class="btn" id="backup">back up</button> &nbsp; <a href="full.html">FULL APP ›</a></span></div>
+<div class="foot"><span id="saved"></span><span><button class="btn" id="reload" title="Reload the app (Cmd+R)">↻ refresh</button> &nbsp; <button class="btn" id="backup">back up</button> &nbsp; <a href="full.html">FULL APP ›</a></span></div>
 <div class="toast" id="toast" hidden></div>
 <script>
 const KEY = 'tradingCompass.v1';
@@ -223,9 +226,9 @@ const actRow = (a, showTag = true) => {
   const n = a.due ? days(a.due) : 99, cls = n < 0 ? 'late' : n <= 3 ? 'soon' : '';
   return `<div class="mv ${cls}" data-a="${a.id}">
       <input type="checkbox" class="chk" title="Mark done">
-      <div class="m"><div class="t" data-do="open" title="Click for details">${esc(a.action)}</div>
+      <div class="m"><div class="t">${esc(a.action)}</div>
         <div class="meta">${showTag ? `<span class="tag ${streamOf(a)}">${streamOf(a)}</span>` : ''}${a.who ? `<span class="who"><i>WITH</i>${esc(a.who)}</span>` : ''}${when(a.due)}</div>
-        ${openA === a.id && a.why ? `<div class="why">${linkify(a.why)}</div>` : ''}</div>
+        ${a.why ? `<div class="why"><b>WHY</b>${linkify(a.why)}</div>` : ''}</div>
       <div class="acts"><button class="btn" data-do="snooze" title="Push back one week">+1w</button><button class="btn" data-do="drop" title="Drop (you can undo)">✕</button></div></div>`;
 };
 // groups to-dos like a trade blotter: what's late, what settles this week, what's later
@@ -317,7 +320,6 @@ $('today').addEventListener('click', e => {
   const row = e.target.closest('[data-a]'); if (!row || e.target.closest('a')) return;
   const a = state.actions.find(x => x.id === row.dataset.a); if (!a) return;
   const d = e.target.dataset.do, undo = snap(a), name = a.action.length > 38 ? a.action.slice(0, 38) + '…' : a.action;
-  if (d === 'open') { openA = openA === a.id ? null : a.id; renderToday(); return; }
   if ((e.target.matches('.chk') && !e.target.checked) || d === 'restore') { a.done = false; a.status = 'To do'; delete a.doneAt; toast('BACK ON THE LIST ↶', undo); }
   else if (e.target.matches('.chk')) { a.done = true; a.status = 'Done'; a.doneAt = new Date().toISOString(); toast('DONE ✓ ' + name, undo); }
   else if (d === 'snooze') { a.due = offset(7); toast('+1 WEEK · ' + name, undo); }
@@ -466,6 +468,7 @@ $('backup').onclick = async () => {
   catch (e) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' })); a.download = 'trading-compass-backup-' + iso(today()) + '.json'; a.click(); }
   localStorage.setItem(KEY + '.backup', new Date().toISOString()); renderTick(); toast('BACKED UP');
 };
+$('reload').onclick = () => location.reload();
 function renderAll() { renderTick(); renderToday(); renderPeople(); renderFirms(); renderPipeline(); renderEvents(); }
 const tickClock = () => { $('clock').textContent = new Date().toLocaleString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); };
 tickClock(); setInterval(tickClock, 15000);

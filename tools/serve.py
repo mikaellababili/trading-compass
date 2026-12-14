@@ -19,6 +19,12 @@ MAX_BYTES = 5 * 1024 * 1024  # a backup is a few hundred KB; refuse anything hug
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        # Always ask the browser to check for a newer version, so app updates show up on the next refresh.
+        if b'Cache-Control' not in b''.join(getattr(self, '_headers_buffer', [])):
+            self.send_header('Cache-Control', 'no-cache')
+        super().end_headers()
+
     def send_json(self, code, payload):
         body = json.dumps(payload).encode()
         self.send_response(code)
