@@ -160,22 +160,43 @@ function due(s) {
   if (n <= 6) return `<span class="due soon">${parse(s).toLocaleDateString('en-GB', { weekday: 'short' })}</span>`;
   return `<span class="due">${short(s)}</span>`;
 }
-function toast(t, undo) {
+function toast(t, undo, ms) {
   const el = $('toast'); el.innerHTML = `<span>${esc(t)}</span>${undo ? '<button id="undo" title="Undo (or press Z)">UNDO</button>' : ''}`; el.hidden = false;
   toast.undo = undo || null;
   if (undo) $('undo').onclick = runUndo;
-  clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; toast.undo = null; }, undo ? 7000 : 1800);
+  clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; toast.undo = null; }, undo ? 7000 : ms || 1800);
 }
 function runUndo() { const u = toast.undo; if (!u) return; toast.undo = null; u(); save(); toast('UNDONE ↶'); }
 // remembers what a to-do looked like before a click, so it can be put back
 function snap(a) { const before = { done: a.done, status: a.status, due: a.due, doneAt: a.doneAt }; return () => Object.assign(a, before); }
 function save() { localStorage.setItem(KEY, JSON.stringify(state)); localStorage.setItem(KEY + '.changed', new Date().toISOString()); renderAll(); }
+// people matching for imports: LinkedIn URL first, then name + firm (accents, "Dr." and ", CFA" ignored)
+const normUrl = u => String(u || '').toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '');
+const normName = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/,.*$/, '').replace(/^dr\.?\s+/, '').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+const empty = v => v == null || v === '' || (Array.isArray(v) && !v.length);
+function findPerson(x) {
+  if (x.linkedin) { const hit = state.people.find(p => p.linkedin && normUrl(p.linkedin) === normUrl(x.linkedin)); if (hit) return hit; }
+  return state.people.find(p => normName(p.name) === normName(x.name) && (!key(p.firm) || !key(x.firm) || key(p.firm) === key(x.firm)));
+}
 function applyUpdates(list) {
   state.appliedUpdates = state.appliedUpdates || [];
   let n = 0;
   for (const u of list) {
     if (!u.id || state.appliedUpdates.includes(u.id) || !Array.isArray(state[u.kind])) continue;
-    if (u.add) state[u.kind].push({ id: uid(), ...u.add });
+    if (u.upsert) {
+      // add the person, or if they already exist fill ONLY their empty fields (never overwrites notes, stage or history)
+      const hit = findPerson(u.upsert), log = (state.importLog = state.importLog || {});
+      if (!hit) { state[u.kind].push({ id: uid(), ...u.upsert }); log[u.id] = 'added'; }
+      else {
+        for (const [f, v] of Object.entries(u.upsert)) {
+          if (f === 'added' || f === 'name') continue;
+          if (f === 'tags' && Array.isArray(hit.tags)) hit.tags = [...new Set([...hit.tags, ...v])];
+          else if (empty(hit[f])) hit[f] = v;
+        }
+        log[u.id] = 'merged into ' + hit.name;
+      }
+    }
+    else if (u.add) state[u.kind].push({ id: uid(), ...u.add });
     else {
       const [f, t] = Object.entries(u.match || {})[0] || [];
       const item = f && state[u.kind].find(x => String(x[f] || '').toLowerCase().startsWith(String(t).toLowerCase()));
@@ -185,6 +206,13 @@ function applyUpdates(list) {
     state.appliedUpdates.push(u.id); n++;
   }
   return n;
+}
+// before an import that adds or merges people, save a copy of the current data (server backup, plus one in the browser)
+async function backupBeforeImport(list) {
+  const pending = list.filter(u => u.upsert && u.id && !(state.appliedUpdates || []).includes(u.id));
+  if (!pending.length) return;
+  localStorage.setItem(KEY + '.beforeImport', JSON.stringify(state));
+  try { await fetch('backup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(state) }); } catch (e) { /* the browser copy is still there */ }
 }
 const pane = (title, right, body) => `<div class="pane"><h3><span>${title}</span><em>${right ?? ''}</em></h3>${body}</div>`;
 
@@ -345,23 +373,33 @@ const BUCKETS = [
   ['QUIET', p => p.stage === 'Gone quiet'],
 ];
 let bucket = 'IN CONVO', q = '', openP = null;
+// filters on top of the buckets: what I might use them for, where they are, how soon to contact them
+const GOALS = ['internship', 'speaker', 'isp'];
+const PLACES = [['Zurich', /z(u|ü)rich/i], ['Switzerland', /switzerland|geneva|gen(e|è)ve|basel|lausanne|bern|zug|lugano|st\.? ?gallen/i], ['London', /london|united kingdom|\buk\b/i],
+  ['Cyprus', /cyprus|limassol|larnaca|nicosia|paphos/i], ['Greece', /greece|athens|thessaloniki/i], ['Singapore', /singapore/i]];
+const placeOf = p => (PLACES.find(([, re]) => re.test(p.city || '')) || ['Other'])[0];
+const pf = { goal: 'ALL', place: 'ALL', prio: 'ALL' };
+const passF = p => (pf.goal === 'ALL' || (p.goals || []).includes(pf.goal)) && (pf.place === 'ALL' || placeOf(p) === pf.place) && (pf.prio === 'ALL' || (p.myPriority || '·') === pf.prio);
+const fchips = (k, opts) => `<div class="chips"><b style="color:var(--muted);font-weight:400;font-size:12px;align-self:center;width:62px">${{ goal: 'GOAL', place: 'WHERE', prio: 'PRIORITY' }[k]}</b>${['ALL', ...opts].map(o => `<button class="chip ${pf[k] === o ? 'on' : ''}" data-pf="${k}" data-v="${esc(o)}">${esc(o.toUpperCase())} ${o === 'ALL' ? '' : state.people.filter(p => k === 'goal' ? (p.goals || []).includes(o) : k === 'place' ? placeOf(p) === o : (p.myPriority || '·') === o).length}</button>`).join('')}</div>`;
 function personRow(p) {
   const chat = state.chats.find(c => c.person === p.name);
   return `<div class="r click ${openP === p.id ? 'open' : ''}" data-p="${p.id}">
     <span class="tag">${esc(p.myPriority || '·')}</span>
     <div class="m"><div class="t">${esc(p.name)}</div><div class="s">${esc([p.role, p.firm].filter(Boolean).join(' · '))}</div>
-    ${openP === p.id ? `<div class="detail"><b>NEXT</b> ${esc(p.myNextStep || '—')}<br>${p.insight ? `<b>WHY</b> ${esc(p.insight)}<br>` : ''}<b>STAGE</b> ${esc(p.stage || '')}${p.lastContact ? ` · LAST ${short(p.lastContact)}` : ''}${p.connection ? ` · VIA ${esc(p.connection)}` : ''}${chat ? `<br><b>CHAT</b> ${esc((chat.summary || '').slice(0, 240))}…` : ''}</div>` : ''}</div>
+    ${openP === p.id ? `<div class="detail"><b>NEXT</b> ${esc(p.myNextStep || '—')}<br>${p.insight ? `<b>WHY</b> ${esc(p.insight)}<br>` : ''}<b>STAGE</b> ${esc(p.stage || '')}${p.lastContact ? ` · LAST ${short(p.lastContact)}` : ''}${p.connection ? ` · VIA ${esc(p.connection)}` : ''}${p.city ? ` · ${esc(p.city)}` : ''}${(p.goals || []).length ? `<br><b>GOALS</b> ${esc(p.goals.join(', '))}` : ''}${p.added ? ` · ADDED ${short(p.added)}` : ''}${p.notes ? `<br><b>NOTES</b> ${linkify(p.notes)}` : ''}${p.linkedin ? `<br><a href="${esc(p.linkedin)}" target="_blank" rel="noopener">LinkedIn ›</a>` : ''}${chat ? `<br><b>CHAT</b> ${esc((chat.summary || '').slice(0, 240))}…` : ''}</div>` : ''}</div>
     ${p.ib ? '<span class="tag IB">IB</span>' : ''}${p.sar ? '<span class="tag SAR">SAR</span>' : ''}<span class="tag">${esc(p.track || '')}</span>${due(p.followUp)}</div>`;
 }
 function renderPeople() {
   const fn = BUCKETS.find(b => b[0] === bucket)[1];
-  const list = state.people.filter(p => q ? [p.name, p.firm, p.role, p.track, p.connection].join(' ').toLowerCase().includes(q) : fn(p))
+  const list = state.people.filter(p => passF(p) && (q ? [p.name, p.firm, p.role, p.track, p.connection, p.city].join(' ').toLowerCase().includes(q) : fn(p)))
     .sort((x, y) => rank(x) - rank(y) || (x.followUp || '9999').localeCompare(y.followUp || '9999'));
   $('people').innerHTML = `
-    <div class="boxes">${BUCKETS.map(([n, f]) => `<div class="${!q && n === bucket ? 'on' : ''}" data-b="${n}"><b>${state.people.filter(f).length}</b><span>${n}</span></div>`).join('')}</div>
+    ${fchips('goal', GOALS)}${fchips('place', [...PLACES.map(x => x[0]), 'Other'])}${fchips('prio', ['A', 'B', 'C'])}
+    <div class="boxes">${BUCKETS.map(([n, f]) => `<div class="${!q && n === bucket ? 'on' : ''}" data-b="${n}"><b>${state.people.filter(p => passF(p) && f(p)).length}</b><span>${n}</span></div>`).join('')}</div>
     ${pane(q ? `SEARCH “${esc(q.toUpperCase())}”` : bucket, list.length, list.map(personRow).join('') || '<div class="empty">Nobody here.</div>')}`;
 }
 $('people').addEventListener('click', e => {
+  const c = e.target.closest('[data-pf]'); if (c) { pf[c.dataset.pf] = c.dataset.v; renderPeople(); return; }
   const b = e.target.closest('[data-b]'); if (b) { bucket = b.dataset.b; q = ''; renderPeople(); return; }
   const r = e.target.closest('[data-p]'); if (r) { openP = openP === r.dataset.p ? null : r.dataset.p; renderPeople(); }
 });
@@ -485,7 +523,13 @@ tickClock(); setInterval(tickClock, 15000);
   try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
   if (!state || !Array.isArray(state.apps)) { $('today').innerHTML = '<div class="empty">No data yet. Open the <a href="full.html">full app</a> once first.</div>'; return; }
   state.pieces = state.pieces || [];
-  try { const r = await fetch('updates.json', { cache: 'no-store' }); if (r.ok && applyUpdates(await r.json())) localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* offline */ }
+  try { const r = await fetch('updates.json', { cache: 'no-store' }); if (r.ok) {
+    const list = await r.json(); await backupBeforeImport(list);
+    const before = Object.keys(state.importLog || {}).length;
+    if (applyUpdates(list)) localStorage.setItem(KEY, JSON.stringify(state));
+    const fresh = Object.entries(state.importLog || {}).slice(before);
+    if (fresh.length) setTimeout(() => toast(`IMPORTED ${fresh.length} PEOPLE · ${fresh.filter(([, v]) => v === 'added').length} NEW · ${fresh.filter(([, v]) => v !== 'added').length} MERGED`, null, 8000), 300);
+  } } catch (e) { /* offline */ }
   renderAll();
 })();
 </script>
