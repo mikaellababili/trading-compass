@@ -382,7 +382,7 @@ const pf = { goal: 'ALL', place: 'ALL', prio: 'ALL' };
 const passF = p => (pf.goal === 'ALL' || (p.goals || []).includes(pf.goal)) && (pf.place === 'ALL' || placeOf(p) === pf.place) && (pf.prio === 'ALL' || (p.myPriority || '·') === pf.prio);
 const fchips = (k, opts) => `<div class="chips"><b style="color:var(--muted);font-weight:400;font-size:12px;align-self:center;width:62px">${{ goal: 'GOAL', place: 'WHERE', prio: 'PRIORITY' }[k]}</b>${['ALL', ...opts].map(o => `<button class="chip ${pf[k] === o ? 'on' : ''}" data-pf="${k}" data-v="${esc(o)}">${esc(o.toUpperCase())} ${o === 'ALL' ? '' : state.people.filter(p => k === 'goal' ? (p.goals || []).includes(o) : k === 'place' ? placeOf(p) === o : (p.myPriority || '·') === o).length}</button>`).join('')}</div>`;
 function personRow(p) {
-  const chat = state.chats.find(c => c.person === p.name);
+  const chat = state.chats.filter(c => c.person === p.name).sort((x, y) => (y.date || "").localeCompare(x.date || ""))[0]; // latest chat
   return `<div class="r click ${openP === p.id ? 'open' : ''}" data-p="${p.id}">
     <span class="tag">${esc(p.myPriority || '·')}</span>
     <div class="m"><div class="t">${esc(p.name)}</div><div class="s">${esc([p.role, p.firm].filter(Boolean).join(' · '))}</div>
