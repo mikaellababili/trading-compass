@@ -7,3 +7,7 @@ tools/people-extra.json
 backup-data/
 *.log
 .DS_Store
+# Chat exports and screenshots (private messages): never commit
+*WhatsApp*
+*whatsapp*
+chat-exports/
