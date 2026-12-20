@@ -222,8 +222,9 @@ async function backupBeforeImport(list) {
 }
 // ---------- recruiting pipelines (agreed 17-20 Dec 2026) ----------
 // Every job, firm and person gets one pipeline. Stored as .pipeline so it can be edited by hand later.
-const PIPES = ['Banks', 'Commodities', 'Market makers', 'Builder', 'Hedge funds'];
+const PIPES = ['Banks', 'Commodities', 'Market makers', 'AI x Finance', 'Builder', 'Hedge funds'];
 const PIPE_RULES = [
+  ['AI x Finance', /\bai\b|artificial intelligence|machine learning|\bllm|genai|gen ai|ai and fintech|ai x|ai implementation|alphasense|kensho|hebbia|rogo\b|mistral|anthropic|openai/i],
   ['Builder', /5%ers|5ers|ic funded|funded|city traders|\bcti\b|verichain|trade tech|gold-i|prop \(retail\)|retail prop|ic markets|ads securities|gtc ?prime|gtcfx|broker/i],
   ['Market makers', /market mak|prop trad|\bprop\b|optiver|jane street|\bimc\b|susquehanna|\bsig\b|citadel securities|flow traders|da vinci|maven|dv trading|wintermute|\bgsr\b|keyrock|b2c2|wincent|flowdesk|tower research|akuna|\bdrw\b|amber group|eqvilent/i],
   ['Commodities', /commodit|trafigura|vitol|glencore|mercuria|gunvor|centalion|cargill|louis dreyfus|\bldc\b|volcaf|ed&f|\becom\b|sucden|sucafina|touton|callebaut|totalenergies|totsa|axpo|met group|\badm\b|moeve|physical|energy trad/i],
@@ -245,8 +246,17 @@ function tagPipelines() {
     if (a.status === 'To apply' && isQuantRole(a)) { a.status = 'Parked'; a.parkedWhy = 'Quant role: parked 20 Dec (no quant trading background)'; }
   }
   for (const p of state.people) if (!p.pipeline) { p.pipeline = firmPipe(p.firm) || guessPipe([p.firm, p.track, p.category, p.role].join(' ')); n++; }
-  state.pipelinesTagged = new Date().toISOString();
+  state.pipelinesTagged = new Date().toISOString(); state.aiPipelineTagged = state.pipelinesTagged;
   return n;
+}
+// added 20 Dec: AI x Finance pipeline; retag only items that match it
+function tagAiPipeline() {
+  if (state.aiPipelineTagged) return 0;
+  const re = PIPE_RULES.find(r => r[0] === 'AI x Finance')[1]; let n = 0;
+  for (const f of state.firms) if (re.test([f.name, f.category, f.focus].join(' '))) { f.pipeline = 'AI x Finance'; n++; }
+  for (const a of state.apps) if (re.test([a.firm, a.type, a.role].join(' '))) { a.pipeline = 'AI x Finance'; n++; }
+  for (const p of state.people) if (re.test([p.firm, p.track, p.category, p.role].join(' '))) { p.pipeline = 'AI x Finance'; n++; }
+  state.aiPipelineTagged = new Date().toISOString(); return n;
 }
 const pipeTag = x => pipeOf(x) ? `<span class="tag pipe">${esc(pipeOf(x).toUpperCase())}</span>` : '';
 const pipeChips = (cur, attr, count) => `<div class="chips"><b style="color:var(--muted);font-weight:400;font-size:12px;align-self:center;width:62px">PIPELINE</b>${['ALL', ...PIPES, 'Other'].map(o => `<button class="chip ${cur === o ? 'on' : ''}" ${attr}="${esc(o)}">${esc(o.toUpperCase())} ${o === 'ALL' ? '' : count(o)}</button>`).join('')}</div>`;
@@ -645,6 +655,7 @@ tickClock(); setInterval(tickClock, 15000);
     const n = tagPipelines(); localStorage.setItem(KEY, JSON.stringify(state));
     setTimeout(() => toast(`TAGGED ${n} JOBS, FIRMS AND PEOPLE BY PIPELINE · QUANT ROLES PARKED`, null, 8000), 600);
   }
+  if (state.pipelinesTagged && !state.aiPipelineTagged) { tagAiPipeline(); localStorage.setItem(KEY, JSON.stringify(state)); }
   renderAll();
 })();
 </script>
