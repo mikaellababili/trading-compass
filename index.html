@@ -52,6 +52,11 @@
   .r.open .m .t, .r.open .m .s { white-space: normal; }
   .click { cursor: pointer; }
   .tag { font-size: 10.5px; padding: 1px 7px; border-radius: 4px; background: #1d232c; color: var(--muted); white-space: nowrap; letter-spacing: .04em; }
+  table.score { width: 100%; border-collapse: collapse; font-family: "IBM Plex Mono", monospace; font-size: 12px; }
+  table.score th, table.score td { padding: 6px 14px; text-align: right; border-bottom: 1px solid #1d232c; }
+  table.score th:first-child { text-align: left; } table.score th { color: var(--muted); font-weight: 400; }
+  table.score td b { color: var(--text, #e6e6e6); font-weight: 600; } table.score td i { color: var(--muted); font-style: normal; }
+  table.score tr.idle th:first-child { color: #c9776b; }
   .tag.pipe { background: #2a2414; color: #e8b84a; margin-right: 6px; }
   .tag.REC { color: var(--cyan); background: #18232f; } .tag.IB { color: #b4a3d9; background: #211d2e; } .tag.SAR { color: #d9a3bd; background: #2b1d25; }
   .due { font-size: 11.5px; white-space: nowrap; color: var(--muted); min-width: 60px; text-align: right; }
@@ -126,7 +131,7 @@
   <button data-tab="pipeline"><b>4</b>PIPELINE</button>
   <button data-tab="events"><b>5</b>EVENTS</button>
 </div>
-<div class="cmd"><span>&gt;</span><input id="cmd" placeholder="add ib: …  ·  add sar: …  ·  tag mandela ib  ·  piece: Markets wrap  ·  club: Workshop 2027-01-14  ·  find …" autocomplete="off"><small>ENTER</small></div>
+<div class="cmd"><span>&gt;</span><input id="cmd" placeholder="sent jules  ·  applied sig  ·  add ib: …  ·  add sar: …  ·  tag mandela ib  ·  piece: Markets wrap  ·  club: Workshop 2027-01-14  ·  find …" autocomplete="off"><small>ENTER</small></div>
 <div class="tick" id="tick"></div>
 <main>
   <section id="today"></section>
@@ -246,6 +251,50 @@ function tagPipelines() {
 const pipeTag = x => pipeOf(x) ? `<span class="tag pipe">${esc(pipeOf(x).toUpperCase())}</span>` : '';
 const pipeChips = (cur, attr, count) => `<div class="chips"><b style="color:var(--muted);font-weight:400;font-size:12px;align-self:center;width:62px">PIPELINE</b>${['ALL', ...PIPES, 'Other'].map(o => `<button class="chip ${cur === o ? 'on' : ''}" ${attr}="${esc(o)}">${esc(o.toUpperCase())} ${o === 'ALL' ? '' : count(o)}</button>`).join('')}</div>`;
 const pipePass = (cur, x) => cur === 'ALL' || (cur === 'Other' ? !pipeOf(x) : pipeOf(x) === cur);
+// ---------- scorecard: activity per pipeline, like a P&L by desk ----------
+// state.log = [{ d: 'YYYY-MM-DD', k: 'msg'|'reply'|'call'|'app'|'int', who, pipe }]
+const LOGK = [['msg', 'MSGS'], ['reply', 'REPLIES'], ['call', 'CALLS'], ['app', 'APPS'], ['int', 'INTERVIEWS']];
+const weekStart = n => { const d = today(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * n); return iso(d); }; // Monday, n weeks ago
+const findPersonByName = nm => { nm = (nm || '').toLowerCase().trim(); return nm && (state.people.find(x => x.name.toLowerCase().startsWith(nm)) || state.people.find(x => x.name.toLowerCase().includes(nm))); };
+const findApp = nm => { nm = (nm || '').toLowerCase().trim(); return nm && (state.apps.find(a => (a.firm || '').toLowerCase().startsWith(nm) && a.status !== 'Parked' && a.status !== 'Rejected') || state.apps.find(a => (a.firm || '').toLowerCase().includes(nm))); };
+function logEvent(k, who, pipe, d) { state.log = state.log || []; state.log.push({ d: d || offset(0), k, who, pipe: pipe || '' }); }
+function scoreRows(from, to) {
+  const inW = d => d && d >= from && d < to, rows = {};
+  for (const pp of [...PIPES, 'Other']) rows[pp] = { msg: 0, reply: 0, call: 0, app: 0, int: 0 };
+  const add = (pp, k) => rows[PIPES.includes(pp) ? pp : 'Other'][k]++;
+  for (const e of state.log || []) if (inW(e.d)) add(e.pipe, e.k);
+  // coffee chats count as calls even if they were logged another way
+  for (const c of state.chats || []) if (inW(c.date) && !(state.log || []).some(e => e.k === 'call' && e.d === c.date && e.who === c.person)) { const p = findPersonByName(c.person); add(p ? pipeOf(p) : '', 'call'); }
+  return rows;
+}
+function scorecard() {
+  const w0 = weekStart(0), w1 = weekStart(1), now = scoreRows(w0, offset(1)), last = scoreRows(w1, w0);
+  const tot = r => LOGK.reduce((n, [k]) => n + r[k], 0);
+  const cell = (a, b) => `<td><b>${a}</b>${b ? `<i> / ${b}</i>` : ''}</td>`;
+  const body = PIPES.map(pp => `<tr class="${tot(now[pp]) ? '' : 'idle'}"><th>${esc(pp.toUpperCase())}</th>${LOGK.map(([k]) => cell(now[pp][k], last[pp][k])).join('')}</tr>`).join('');
+  const idle = PIPES.filter(pp => !tot(now[pp]));
+  return pane('SCORECARD · THIS WEEK / LAST WEEK', idle.length ? 'idle: ' + idle.join(', ') : 'all desks active',
+    `<table class="score"><tr><th></th>${LOGK.map(([, l]) => `<th>${l}</th>`).join('')}</tr>${body}</table><div class="s" style="padding:8px 14px 12px;color:var(--muted)">Log it in the command line: <span style="color:var(--amber)">sent jules · reply jules · call jules · applied sig · interview gs</span></div>`);
+}
+// ---------- outreach queue: drafted messages waiting to be sent ----------
+// state.queue = [{ id, who, firm, pipe, channel, text, status: 'Drafted'|'Sent'|'Replied', sendFrom }]
+const QST = ['Drafted', 'Sent', 'Replied'];
+function queuePane() {
+  const q = (state.queue || []).slice().sort((a, b) => QST.indexOf(a.status) - QST.indexOf(b.status) || (a.sendFrom || '').localeCompare(b.sendFrom || ''));
+  if (!q.length) return '';
+  const open = q.filter(x => x.status === 'Drafted').length;
+  return `<div style="margin-top:16px">${pane('OUTREACH QUEUE', `${open} to send`, q.map(x => `<div class="r ${openQ === x.id ? 'open' : ''}"><div class="m click" data-q="${x.id}"><div class="t">${esc(x.who)}${x.firm ? ` <span style="color:var(--muted);font-weight:400">· ${esc(x.firm)}</span>` : ''}</div><div class="s">${esc(x.channel || '')}${x.sendFrom ? ' · send from ' + short(x.sendFrom) : ''}${x.why ? ' · ' + esc(x.why) : ''}</div>${openQ === x.id ? `<div class="detail" style="white-space:pre-wrap">${esc(x.text)}</div>` : ''}</div>${pipeTag(x)}<button class="btn" data-copy="${x.id}">copy</button><button class="st ${x.status === 'Replied' ? 'g' : x.status === 'Sent' ? 'b' : ''} cyc" data-qs="${x.id}" title="Click: Drafted → Sent → Replied">${esc(x.status.toUpperCase())}</button></div>`).join(''))}</div>`;
+}
+let openQ = null;
+function cycleQueue(id) {
+  const x = state.queue.find(y => y.id === id); if (!x) return;
+  x.status = QST[(QST.indexOf(x.status) + 1) % QST.length];
+  const p = findPersonByName(x.who);
+  if (x.status === 'Sent') { logEvent('msg', x.who, x.pipe || (p && pipeOf(p))); if (p) { p.stage = 'Messaged'; p.lastContact = offset(0); } }
+  if (x.status === 'Replied') { logEvent('reply', x.who, x.pipe || (p && pipeOf(p))); if (p) { p.stage = 'Replied'; p.lastContact = offset(0); } }
+  if (x.status === 'Drafted') state.log = (state.log || []).filter(e => !(e.who === x.who && e.d === offset(0) && ['msg', 'reply'].includes(e.k)));
+  save(); toast(x.who.toUpperCase() + ' · ' + x.status.toUpperCase());
+}
 const pane = (title, right, body) => `<div class="pane"><h3><span>${title}</span><em>${right ?? ''}</em></h3>${body}</div>`;
 
 // ---------- data views ----------
@@ -363,6 +412,7 @@ function renderToday() {
   if (streamFilter === 'IB' || streamFilter === 'SAR') { $('today').innerHTML = chips + streamView(streamFilter); return; }
   $('today').innerHTML = `
     ${chips}
+    ${scorecard()}
     <div class="grid">
       ${`<div class="wide">` + pane('MOVES · TODAY → +3 DAYS', `${shown.length}/${acts.length}`, moves + (acts.length > 7 ? `<button class="more" id="more">${showAll ? '‹ top 7' : `+${acts.length - 7} more ›`}</button>` : '')) + '</div>'}
       ${pane('PING · PEOPLE TO MESSAGE', pingList().length, ping)}
@@ -370,10 +420,14 @@ function renderToday() {
       ${pane('IN PLAY', inPlay().length, play)}
     </div>
     ${BL.length ? `<div class="backlog"><div class="pane"><h3 id="bl"><span>${showBacklog ? '▾' : '▸'} BACKLOG · ${BL.length} older items · review when you have 10 min</span><em>${showBacklog ? 'hide' : 'show'}</em></h3>${showBacklog ? BL.map(a => actRow(a)).join('') : ''}</div></div>` : ''}
+    ${queuePane()}
     ${donePane(streamFilter)}
     <div style="margin-top:16px">${pane('PARKED', parked().length, `<div class="r"><div class="m"><div class="s">${parked().map(a => esc((a.who || a.action).split(/[:(,—]/)[0].trim())).join(' · ') || '—'}</div></div></div>`)}</div>`;
   if ($('bl')) $('bl').onclick = () => { showBacklog = !showBacklog; renderToday(); };
   if ($('more')) $('more').onclick = () => { showAll = !showAll; renderToday(); };
+  $('today').querySelectorAll('[data-qs]').forEach(b => b.onclick = () => cycleQueue(b.dataset.qs));
+  $('today').querySelectorAll('[data-q]').forEach(b => b.onclick = () => { openQ = openQ === b.dataset.q ? null : b.dataset.q; renderToday(); });
+  $('today').querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { const x = state.queue.find(y => y.id === b.dataset.copy); try { await navigator.clipboard.writeText(x.text); toast('COPIED · ' + x.who.toUpperCase()); } catch (e) { openQ = x.id; renderToday(); toast('SELECT THE TEXT AND COPY IT'); } });
 }
 $('today').addEventListener('click', e => {
   const c = e.target.closest('.chip'); if (c) { streamFilter = c.dataset.s; showAll = false; renderToday(); return; }
@@ -530,11 +584,28 @@ function runCmd(raw) {
   if (m) { state.pieces = state.pieces || []; state.pieces.push({ id: uid(), title: m[1], who: m[2] || 'You', status: 'Idea', issue: '' }); streamFilter = 'SAR'; show('today'); save(); toast('PIECE ADDED'); return; }
   m = s.match(/^club\s*:?\s*(.+?)(?:\s+(\d{4}-\d{2}-\d{2}))?$/i);
   if (m) { state.events = state.events || []; state.events.push({ id: uid(), name: m[1], date: m[2] || '', where: '', status: 'Going', stream: 'IB Club' }); streamFilter = 'IB'; show('today'); save(); toast('CLUB SESSION ADDED'); return; }
+  m = s.match(/^(sent|msg|reply|replied|call|called|applied|apply|interview|int)\s+(.+)$/i);
+  if (m) {
+    const verb = m[1].toLowerCase(), nm = m[2];
+    const k = { sent: 'msg', msg: 'msg', reply: 'reply', replied: 'reply', call: 'call', called: 'call', applied: 'app', apply: 'app', interview: 'int', int: 'int' }[verb];
+    if (k === 'app' || k === 'int') {
+      const a = findApp(nm); if (!a) { toast('NO ROLE AT “' + nm.toUpperCase() + '”'); return; }
+      if (k === 'app') { a.status = 'Applied'; a.appliedOn = offset(0); } else a.status = 'HireVue / online test';
+      logEvent(k, a.firm, pipeOf(a)); save(); toast((k === 'app' ? 'APPLIED · ' : 'INTERVIEW · ') + a.firm.toUpperCase()); return;
+    }
+    const p = findPersonByName(nm), low = nm.toLowerCase().trim();
+    const qi = (state.queue || []).find(x => x.status !== 'Replied' && (p ? findPersonByName(x.who) === p : x.who.toLowerCase().startsWith(low)));
+    if (!p && !qi) { toast('NO PERSON “' + nm.toUpperCase() + '”'); return; }
+    if (p) { p.lastContact = offset(0); p.stage = { msg: 'Messaged', reply: 'Replied', call: 'Chat done' }[k]; }
+    if (qi && k !== 'call') qi.status = k === 'msg' ? 'Sent' : 'Replied';
+    const who = p ? p.name : qi.who;
+    logEvent(k, who, p ? pipeOf(p) || (qi && qi.pipe) : qi.pipe); save(); toast({ msg: 'SENT', reply: 'REPLY', call: 'CALL' }[k] + ' · ' + who.toUpperCase()); return;
+  }
   m = s.match(/^(find|f)\s+(.+)$/i);
   if (m) { q = m[2].toLowerCase(); show('people'); renderPeople(); return; }
   const n = { '1': 'today', '2': 'people', '3': 'firms', '4': 'pipeline', '5': 'events' }[s];
   if (n) { show(n); return; }
-  toast('TRY: add ib: … · tag mandela ib · piece: … · club: … · find …');
+  toast('TRY: sent jules · reply jules · applied sig · add ib: … · find …');
 }
 $('cmd').addEventListener('keydown', e => { if (e.key === 'Enter') { runCmd(e.target.value); e.target.value = ''; } });
 function show(tab) {
@@ -560,7 +631,7 @@ tickClock(); setInterval(tickClock, 15000);
 (async function start() {
   try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
   if (!state || !Array.isArray(state.apps)) { $('today').innerHTML = '<div class="empty">No data yet. Open the <a href="full.html">full app</a> once first.</div>'; return; }
-  state.pieces = state.pieces || [];
+  state.pieces = state.pieces || []; state.queue = state.queue || []; state.log = state.log || [];
   try { const r = await fetch('updates.json', { cache: 'no-store' }); if (r.ok) {
     const list = await r.json(); await backupBeforeImport(list);
     const before = Object.keys(state.importLog || {}).length;
